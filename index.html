@@ -215,8 +215,10 @@
     .btn-row {
       grid-column: 1 / -1;
       display: flex;
-      justify-content: flex-end;
-      margin-top: 4px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
     }
 
     .submit-btn {
@@ -231,22 +233,24 @@
       background: var(--accent);
       color: #fff;
       box-shadow: 0 8px 20px rgba(201, 42, 42, 0.4);
+      white-space: nowrap;
     }
 
     .submit-btn:hover { background: var(--accent-hover); }
     .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .status {
-      margin-top: 10px;
-      font-size: 0.92rem;
-      min-height: 1.2em;
+      margin: 0;
+      font-size: 0.9rem;
       color: #8ce99a;
+      flex: 1;
+      min-width: 0;
     }
     .status.error { color: #ffa8a8; }
 
     .list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       margin: 0;
       padding: 0;
@@ -255,34 +259,38 @@
 
     .member {
       background: var(--surface-2);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 13px 15px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 9px 15px;
+      width: fit-content;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .member-name {
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: #ffffff;
     }
 
     .empty {
-      grid-column: 1 / -1;
+      width: 100%;
       text-align: center;
       color: var(--muted);
-      padding: 20px 10px;
+      padding: 14px 10px;
       font-size: 0.95rem;
     }
 
     @media (max-width: 560px) {
       .wrap { padding: 66px 14px 48px; }
       form { grid-template-columns: 1fr; }
-      .btn-row { justify-content: stretch; }
+      .btn-row {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .status { text-align: center; }
       .submit-btn { width: 100%; }
-      .list { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 380px) {
-      .list { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -334,10 +342,10 @@
           <textarea id="wishlist" placeholder="e.g., Warm socks, dark chocolate, a good mug" required maxlength="250"></textarea>
         </div>
         <div class="btn-row">
+          <div id="status" class="status" role="status" aria-live="polite"></div>
           <button type="submit" id="submitBtn" class="submit-btn">Join Secret Santa</button>
         </div>
       </form>
-      <div id="status" class="status" role="status" aria-live="polite"></div>
     </section>
 
     <section class="card" aria-labelledby="list-heading">
@@ -369,6 +377,7 @@
       }
 
       audio.volume = 0.5;
+      audio.load();
       audio.play().catch(function () {});
 
       function unlockAudio() {
