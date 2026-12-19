@@ -38,7 +38,7 @@
     h1 { margin: 0 0 8px; font-size: 1.7rem; color: var(--gold); }
     h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--gold); }
     p { color: var(--muted); margin: 0 0 12px; }
-    input, select {
+    input {
       background: #081811;
       border: 1px solid var(--border);
       color: var(--text);
@@ -47,7 +47,7 @@
       font-family: inherit;
       font-size: 0.95rem;
     }
-    input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+    input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
     button {
       border: none;
       border-radius: 9px;
@@ -70,7 +70,6 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
-      font-variant-numeric: slashed-zero tabular-nums;
     }
     .tag.elder { background: rgba(230, 184, 77, 0.2); color: var(--gold); }
     .tag.child { background: rgba(116, 192, 252, 0.2); color: #a5d8ff; }
@@ -98,9 +97,9 @@
     <section id="loginCard" class="card" style="max-width:420px; margin: 12svh auto 0;">
       <h1>Admin Login</h1>
       <p>Enter the organizer password to view ages, pair everyone, or manage the list.</p>
-      <form id="loginForm" class="row">
+      <form id="loginForm" class="row" onsubmit="return false;">
         <input id="pwInput" type="password" placeholder="Password" style="flex:1;" required />
-        <button type="submit">Unlock</button>
+        <button type="submit" id="unlockBtn">Unlock</button>
       </form>
       <div id="loginErr" class="err"></div>
     </section>
@@ -126,23 +125,21 @@
       </div>
 
       <div class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-          <h2 style="margin:0;">Participants</h2>
-        </div>
+        <h2>Participants</h2>
         <table>
           <thead>
             <tr><th>Name</th><th>Age</th><th>Role</th><th>Wishlist</th><th>Action</th></tr>
           </thead>
-          <tbody id="participantsBody"></tbody>
+          <tbody id="participantsBody">
+            <tr><td colspan="5" style="color:var(--muted);">Connecting to Firestore...</td></tr>
+          </tbody>
         </table>
       </div>
 
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:12px;">
           <h2 style="margin:0;">Pairing & Matchmaking</h2>
-          <div class="row">
-            <button id="randomPairBtn" class="gold">Random Pair All</button>
-          </div>
+          <button id="randomPairBtn" class="gold">Random Pair All</button>
         </div>
         <div id="pairingsContainer">
           <p>Click <strong>Random Pair All</strong> once everyone has joined.</p>
@@ -151,13 +148,38 @@
     </div>
   </div>
 
+  <!-- Standard script: Login ALWAYS works without reloading -->
+  <script>
+    (function () {
+      const ADMIN_PASSWORD = "santa2026";
+      const loginCard = document.getElementById("loginCard");
+      const adminApp = document.getElementById("adminApp");
+      const loginForm = document.getElementById("loginForm");
+      const pwInput = document.getElementById("pwInput");
+      const loginErr = document.getElementById("loginErr");
+
+      loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (pwInput.value.trim() === ADMIN_PASSWORD) {
+          loginCard.classList.add("hidden");
+          adminApp.classList.remove("hidden");
+          loginErr.textContent = "";
+          if (typeof window.startSecretSantaSync === "function") {
+            window.startSecretSantaSync();
+          }
+        } else {
+          loginErr.textContent = "Wrong password.";
+        }
+      });
+    })();
+  </script>
+
+  <!-- Firebase Module (10.14.1 stable CDN) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getFirestore, collection, onSnapshot, deleteDoc, doc
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-    const ADMIN_PASSWORD = "santa2026";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
@@ -176,11 +198,6 @@
     let cutoff = 18;
     let clearArmed = false;
 
-    const loginCard = document.getElementById("loginCard");
-    const adminApp = document.getElementById("adminApp");
-    const loginForm = document.getElementById("loginForm");
-    const pwInput = document.getElementById("pwInput");
-    const loginErr = document.getElementById("loginErr");
     const cutoffRange = document.getElementById("cutoffRange");
     const cutoffVal = document.getElementById("cutoffVal");
     const summaryCounts = document.getElementById("summaryCounts");
@@ -194,39 +211,6 @@
         .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
         .replace(/"/g, """).replace(/'/g, "'");
     }
-
-    loginForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (pwInput.value === ADMIN_PASSWORD) {
-        loginCard.classList.add("hidden");
-        adminApp.classList.remove("hidden");
-        startSync();
-      } else {
-        loginErr.textContent = "Wrong password.";
-      }
-    });
-
-    function startSync() {
-      onSnapshot(participantsRef, (snap) => {
-        people = [];
-        snap.forEach((d) => people.push({ id: d.id, ...d.data() }));
-        people.sort((a, b) => {
-          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-          return ta - tb;
-        });
-        renderTable();
-      }, (err) => {
-        console.error("Firestore read error:", err);
-        participantsBody.innerHTML = `<tr><td colspan="5" style="color:#ffa8a8;">Error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</td></tr>`;
-      });
-    }
-
-    cutoffRange.addEventListener("input", () => {
-      cutoff = Number(cutoffRange.value);
-      cutoffVal.textContent = cutoff;
-      renderTable();
-    });
 
     function renderTable() {
       const elders = people.filter((p) => Number(p.age) >= cutoff);
@@ -257,6 +241,28 @@
         });
       });
     }
+
+    window.startSecretSantaSync = function () {
+      onSnapshot(participantsRef, (snap) => {
+        people = [];
+        snap.forEach((d) => people.push({ id: d.id, ...d.data() }));
+        people.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return ta - tb;
+        });
+        renderTable();
+      }, (err) => {
+        console.error(err);
+        participantsBody.innerHTML = `<tr><td colspan="5" style="color:#ffa8a8;">Firestore error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</td></tr>`;
+      });
+    };
+
+    cutoffRange.addEventListener("input", () => {
+      cutoff = Number(cutoffRange.value);
+      cutoffVal.textContent = cutoff;
+      renderTable();
+    });
 
     function shuffle(arr) {
       const a = [...arr];
