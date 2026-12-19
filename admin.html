@@ -35,6 +35,7 @@
       padding: 20px;
       margin-bottom: 18px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     h1 { margin: 0 0 8px; font-size: 1.7rem; color: var(--gold); }
     h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--gold); }
@@ -75,13 +76,28 @@
     }
     .tag.elder { background: rgba(230, 184, 77, 0.2); color: var(--gold); }
     .tag.child { background: rgba(116, 192, 252, 0.2); color: #a5d8ff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
     th, td {
       text-align: left;
       padding: 10px 8px;
       border-bottom: 1px solid var(--border);
       font-size: 0.92rem;
       vertical-align: top;
+    }
+    th,
+    td:nth-child(1),
+    td:nth-child(2),
+    td:nth-child(4) {
+      white-space: nowrap;
+    }
+    td:nth-child(5) {
+      min-width: 180px;
+      max-width: 280px;
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -108,6 +124,11 @@
       min-width: 0;
       overflow-wrap: anywhere;
       word-break: break-word;
+    }
+    .pair-phone {
+      font-size: 0.82rem;
+      color: var(--gold);
+      margin-top: 2px;
     }
     .pair-controls {
       display: flex;
@@ -185,7 +206,7 @@
         <h2>Participants</h2>
         <table>
           <thead>
-            <tr><th>Name</th><th>Age</th><th>Role</th><th>Phone</th><th>Wishlist</th><th>Action</th></tr>
+            <tr><th>Name</th><th>Age</th><th>Role</th><th>WhatsApp</th><th>Wishlist</th><th>Action</th></tr>
           </thead>
           <tbody id="participantsBody">
             <tr><td colspan="6" style="color:var(--muted);">Connecting to Firestore...</td></tr>
@@ -308,6 +329,12 @@
         return people.find(function (p) { return p.id === id; }) || null;
       }
 
+      function formatPhoneDisplay(raw) {
+        const digits = String(raw || "").replace(/\D/g, "");
+        if (!digits) return "-";
+        return digits.length === 10 ? "+91 " + digits : "+" + digits;
+      }
+
       function renderTable() {
         const elders = getElders();
         const kids = getKids();
@@ -338,7 +365,7 @@
           tdRole.appendChild(span);
 
           const tdPhone = document.createElement("td");
-          tdPhone.textContent = p.phone || "-";
+          tdPhone.textContent = formatPhoneDisplay(p.phone);
 
           const tdWish = document.createElement("td");
           tdWish.textContent = p.wishlist || "";
@@ -475,6 +502,10 @@
           if (adultRec) allNames.push(adultRec.name);
           title.textContent = giver.name + " → " + (allNames.length ? allNames.join(", ") : "Unassigned");
 
+          const phoneLine = document.createElement("div");
+          phoneLine.className = "pair-phone";
+          phoneLine.textContent = "WhatsApp: " + formatPhoneDisplay(giver.phone);
+
           const wishLine = document.createElement("div");
           wishLine.className = "muted-small";
           wishLine.style.marginTop = "3px";
@@ -483,6 +514,7 @@
           wishLine.textContent = wishParts.length ? wishParts.join(" • ") : "Pick someone below.";
 
           titleWrap.appendChild(title);
+          titleWrap.appendChild(phoneLine);
           titleWrap.appendChild(wishLine);
 
           const btnGroup = document.createElement("div");
