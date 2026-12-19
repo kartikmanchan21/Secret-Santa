@@ -288,14 +288,14 @@
       getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // REPLACE WITH YOUR FIREBASE CONFIG
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
+      authDomain: "secret-santa-5511.firebaseapp.com",
+      projectId: "secret-santa-5511",
+      storageBucket: "secret-santa-5511.firebasestorage.app",
+      messagingSenderId: "566438242935",
+      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
+      measurementId: "G-SXQZYPY4KQ"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -310,11 +310,11 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     form.addEventListener("submit", async (e) => {
@@ -341,7 +341,7 @@
       } catch (err) {
         console.error(err);
         statusEl.className = "status error";
-        statusEl.textContent = "Could not save right now. Check Firebase config or rules.";
+        statusEl.textContent = "Could not save right now. Make sure Firestore Database is created with test rules.";
       } finally {
         submitBtn.disabled = false;
       }
@@ -366,7 +366,7 @@
       `).join("");
     }, (err) => {
       console.error(err);
-      familyList.innerHTML = `<li class="empty">Waiting for Firebase connection...</li>`;
+      familyList.innerHTML = `<li class="empty">Waiting for Firestore Database setup...</li>`;
     });
 
     // Subtle snow canvas (24+ fps)
