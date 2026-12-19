@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa Admin</title>
+  <style>
+    :root {
+      --bg: #07130e;
+      --surface: #0d2119;
+      --surface-2: #132e23;
+      --border: #1e4234;
+      --text: #eef6f1;
+      --muted: #98b8a8;
+      --accent: #c92a2a;
+      --accent-hover: #e03131;
+      --gold: #e6b84d;
+      --focus: #f4d35e;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      padding: 28px 18px 60px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.7rem; color: var(--gold); }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--gold); }
+    p { color: var(--muted); margin: 0 0 12px; }
+    input, select {
+      background: #081811;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #fff;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button.gold { background: var(--gold); color: #1b1605; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: slashed-zero tabular-nums;
+    }
+    .tag.elder { background: rgba(230, 184, 77, 0.2); color: var(--gold); }
+    .tag.child { background: rgba(116, 192, 252, 0.2); color: #a5d8ff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.92rem; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .pair-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hidden { display: none; }
+    .err { color: #ffa8a8; margin-top: 8px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- PASSWORD GATE -->
+    <section id="loginCard" class="card" style="max-width:420px; margin: 12svh auto 0;">
+      <h1>Admin Login</h1>
+      <p>Enter the organizer password to view ages, pair everyone, or manage the list.</p>
+      <form id="loginForm" class="row">
+        <input id="pwInput" type="password" placeholder="Password" style="flex:1;" required />
+        <button type="submit">Unlock</button>
+      </form>
+      <div id="loginErr" class="err"></div>
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminApp" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h1>Secret Santa Admin Panel</h1>
+            <p style="margin:0;">Private view — live synced with <code>index.html</code>.</p>
+          </div>
+          <button id="clearAllBtn" class="secondary">Clear All Participants</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hidden Age Categorization</h2>
+        <div class="row">
+          <label for="cutoffRange">Elder age cutoff: <strong id="cutoffVal">18</strong>+ years</label>
+          <input id="cutoffRange" type="range" min="10" max="25" value="18" />
+          <span id="summaryCounts" class="tag elder">0 Elders • 0 Children</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2 style="margin:0;">Participants</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Age</th><th>Role</th><th>Wishlist</th><th>Action</th></tr>
+          </thead>
+          <tbody id="participantsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <h2 style="margin:0;">Pairing & Matchmaking</h2>
+          <div class="row">
+            <button id="randomPairBtn" class="gold">Random Pair All</button>
+          </div>
+        </div>
+        <div id="pairingsContainer">
+          <p>Click <strong>Random Pair All</strong> once everyone has joined.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, onSnapshot, deleteDoc, doc, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // CHANGE THIS PASSWORD
+    const ADMIN_PASSWORD = "santa2026";
+
+    // USE THE SAME FIREBASE CONFIG AS index.html
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const participantsRef = collection(db, "secret_santa_participants");
+
+    let people = [];
+    let cutoff = 18;
+    let clearArmed = false;
+
+    const loginCard = document.getElementById("loginCard");
+    const adminApp = document.getElementById("adminApp");
+    const loginForm = document.getElementById("loginForm");
+    const pwInput = document.getElementById("pwInput");
+    const loginErr = document.getElementById("loginErr");
+    const cutoffRange = document.getElementById("cutoffRange");
+    const cutoffVal = document.getElementById("cutoffVal");
+    const summaryCounts = document.getElementById("summaryCounts");
+    const participantsBody = document.getElementById("participantsBody");
+    const randomPairBtn = document.getElementById("randomPairBtn");
+    const pairingsContainer = document.getElementById("pairingsContainer");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
+        .replace(/"/g, """).replace(/'/g, "'");
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pwInput.value === ADMIN_PASSWORD) {
+        loginCard.classList.add("hidden");
+        adminApp.classList.remove("hidden");
+        startSync();
+      } else {
+        loginErr.textContent = "Wrong password.";
+      }
+    });
+
+    function startSync() {
+      const q = query(participantsRef, orderBy("createdAt", "asc"));
+      onSnapshot(q, (snap) => {
+        people = [];
+        snap.forEach((d) => people.push({ id: d.id, ...d.data() }));
+        renderTable();
+      });
+    }
+
+    cutoffRange.addEventListener("input", () => {
+      cutoff = Number(cutoffRange.value);
+      cutoffVal.textContent = cutoff;
+      renderTable();
+    });
+
+    function renderTable() {
+      const elders = people.filter((p) => Number(p.age) >= cutoff);
+      const kids = people.filter((p) => Number(p.age) < cutoff);
+      summaryCounts.textContent = `${elders.length} Elders • ${kids.length} Children`;
+
+      if (people.length === 0) {
+        participantsBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No participants yet.</td></tr>`;
+        return;
+      }
+
+      participantsBody.innerHTML = people.map((p) => {
+        const isElder = Number(p.age) >= cutoff;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${escapeHtml(p.age)}</td>
+            <td><span class="tag ${isElder ? "elder" : "child"}">${isElder ? "Elder (Gives & Gets)" : "Child (Receives)"}</span></td>
+            <td>${escapeHtml(p.wishlist)}</td>
+            <td><button class="secondary" data-del="${p.id}">Remove</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      participantsBody.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await deleteDoc(doc(db, "secret_santa_participants", btn.dataset.del));
+        });
+      });
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    randomPairBtn.addEventListener("click", () => {
+      const elders = people.filter((p) => Number(p.age) >= cutoff);
+      const kids = shuffle(people.filter((p) => Number(p.age) < cutoff));
+
+      if (elders.length < 2) {
+        pairingsContainer.innerHTML = `<p style="color:#ffa8a8;">Need at least 2 Elders to run the exchange.</p>`;
+        return;
+      }
+
+      // Single cycle derangement so every elder gives to and receives from another elder
+      const shuffledElders = shuffle(elders);
+      const results = shuffledElders.map((giver, idx) => ({
+        giver,
+        adultRecipient: shuffledElders[(idx + 1) % shuffledElders.length],
+        kidsAssigned: []
+      }));
+
+      // Fair round-robin distribution of kids
+      kids.forEach((kid, idx) => {
+        results[idx % results.length].kidsAssigned.push(kid);
+      });
+
+      pairingsContainer.innerHTML = results.map((r, idx) => {
+        const kidText = r.kidsAssigned.length
+          ? r.kidsAssigned.map((k) => `${k.name} (${k.wishlist})`).join(", ")
+          : "None";
+        const msg =
+          `🎄 Secret Santa 2026!\nHi ${r.giver.name}!\n` +
+          `• Your Elder giftee: ${r.adultRecipient.name}\n  Wishlist: ${r.adultRecipient.wishlist}\n` +
+          (r.kidsAssigned.length
+            ? `• You are also Santa for: ${r.kidsAssigned.map((k) => `${k.name} (Wishlist: ${k.wishlist})`).join(" | ")}\n`
+            : "") +
+          `Keep it a secret! 🤫`;
+        return `
+          <div class="pair-card">
+            <div>
+              <strong>${escapeHtml(r.giver.name)}</strong> →
+              Elder: <strong>${escapeHtml(r.adultRecipient.name)}</strong>
+              ${r.kidsAssigned.length ? ` | Child Santa for: <strong>${escapeHtml(r.kidsAssigned.map((k) => k.name).join(", "))}</strong>` : ""}
+              <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
+                Adult wish: ${escapeHtml(r.adultRecipient.wishlist)}${r.kidsAssigned.length ? ` • Kid wish: ${escapeHtml(kidText)}` : ""}
+              </div>
+            </div>
+            <button class="secondary" data-msg="${encodeURIComponent(msg)}">Copy WhatsApp</button>
+          </div>
+        `;
+      }).join("");
+
+      pairingsContainer.querySelectorAll("[data-msg]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(decodeURIComponent(btn.dataset.msg));
+          const old = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = old), 1500);
+        });
+      });
+    });
+
+    clearAllBtn.addEventListener("click", async () => {
+      if (!clearArmed) {
+        clearArmed = true;
+        clearAllBtn.textContent = "Confirm Clear All?";
+        clearAllBtn.style.background = "#c92a2a";
+        setTimeout(() => {
+          clearArmed = false;
+          clearAllBtn.textContent = "Clear All Participants";
+          clearAllBtn.style.background = "";
+        }, 4000);
+        return;
+      }
+      for (const p of people) {
+        await deleteDoc(doc(db, "secret_santa_participants", p.id));
+      }
+      pairingsContainer.innerHTML = `<p>All participants cleared.</p>`;
+      clearArmed = false;
+      clearAllBtn.textContent = "Clear All Participants";
+      clearAllBtn.style.background = "";
+    });
+  </script>
+</body>
+</html>
