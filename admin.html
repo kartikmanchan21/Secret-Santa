@@ -141,7 +141,7 @@
 
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:12px;">
-          <h2 style="margin:0;">Pairing & Matchmaking</h2>
+          <h2 style="margin:0;">Pairing &amp; Matchmaking</h2>
           <div class="row">
             <button id="randomPairBtn" class="gold">Random Pair All</button>
           </div>
@@ -162,14 +162,14 @@
     // CHANGE THIS PASSWORD
     const ADMIN_PASSWORD = "santa2026";
 
-    // USE THE SAME FIREBASE CONFIG AS index.html
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
+      authDomain: "secret-santa-5511.firebaseapp.com",
+      projectId: "secret-santa-5511",
+      storageBucket: "secret-santa-5511.firebasestorage.app",
+      messagingSenderId: "566438242935",
+      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
+      measurementId: "G-SXQZYPY4KQ"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -195,8 +195,8 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
-        .replace(/"/g, """).replace(/'/g, "'");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     loginForm.addEventListener("submit", (e) => {
@@ -273,7 +273,6 @@
         return;
       }
 
-      // Single cycle derangement so every elder gives to and receives from another elder
       const shuffledElders = shuffle(elders);
       const results = shuffledElders.map((giver, idx) => ({
         giver,
@@ -281,12 +280,11 @@
         kidsAssigned: []
       }));
 
-      // Fair round-robin distribution of kids
       kids.forEach((kid, idx) => {
         results[idx % results.length].kidsAssigned.push(kid);
       });
 
-      pairingsContainer.innerHTML = results.map((r, idx) => {
+      pairingsContainer.innerHTML = results.map((r) => {
         const kidText = r.kidsAssigned.length
           ? r.kidsAssigned.map((k) => `${k.name} (${k.wishlist})`).join(", ")
           : "None";
