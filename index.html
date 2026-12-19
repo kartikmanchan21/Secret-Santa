@@ -356,7 +356,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <script>
-    // ---- MP3 Audio + Mute Toggle ----
+    // ---- MP3 Audio + Mute Toggle (Mobile + Desktop) ----
     (function () {
       const audio = document.getElementById("bgMusic");
       const muteBtn = document.getElementById("muteBtn");
@@ -371,12 +371,17 @@
       audio.volume = 0.5;
       audio.play().catch(function () {});
 
-      window.addEventListener("pointerdown", function unlockAudio() {
-        if (audio.paused) {
+      function unlockAudio() {
+        if (audio.paused && !audio.muted) {
           audio.play().catch(function () {});
         }
+        window.removeEventListener("touchstart", unlockAudio);
         window.removeEventListener("pointerdown", unlockAudio);
-      }, { once: true });
+        window.removeEventListener("click", unlockAudio);
+      }
+      window.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
+      window.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
+      window.addEventListener("click", unlockAudio, { once: true });
 
       muteBtn.addEventListener("click", function (e) {
         e.stopPropagation();
