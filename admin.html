@@ -95,7 +95,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- PASSWORD GATE -->
     <section id="loginCard" class="card" style="max-width:420px; margin: 12svh auto 0;">
       <h1>Admin Login</h1>
       <p>Enter the organizer password to view ages, pair everyone, or manage the list.</p>
@@ -106,7 +105,6 @@
       <div id="loginErr" class="err"></div>
     </section>
 
-    <!-- ADMIN DASHBOARD -->
     <div id="adminApp" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between;">
@@ -141,7 +139,7 @@
 
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:12px;">
-          <h2 style="margin:0;">Pairing &amp; Matchmaking</h2>
+          <h2 style="margin:0;">Pairing & Matchmaking</h2>
           <div class="row">
             <button id="randomPairBtn" class="gold">Random Pair All</button>
           </div>
@@ -154,22 +152,20 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, deleteDoc, doc, query, orderBy
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+      getFirestore, collection, onSnapshot, deleteDoc, doc
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-    // CHANGE THIS PASSWORD
     const ADMIN_PASSWORD = "santa2026";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
-      authDomain: "secret-santa-5511.firebaseapp.com",
-      projectId: "secret-santa-5511",
-      storageBucket: "secret-santa-5511.firebasestorage.app",
-      messagingSenderId: "566438242935",
-      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
-      measurementId: "G-SXQZYPY4KQ"
+      apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
+      authDomain: "mksecretsanta2026.firebaseapp.com",
+      projectId: "mksecretsanta2026",
+      storageBucket: "mksecretsanta2026.firebasestorage.app",
+      messagingSenderId: "5982954377",
+      appId: "1:5982954377:web:968b9976c7c747ea92f758"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -195,8 +191,8 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
+        .replace(/"/g, """).replace(/'/g, "'");
     }
 
     loginForm.addEventListener("submit", (e) => {
@@ -211,11 +207,18 @@
     });
 
     function startSync() {
-      const q = query(participantsRef, orderBy("createdAt", "asc"));
-      onSnapshot(q, (snap) => {
+      onSnapshot(participantsRef, (snap) => {
         people = [];
         snap.forEach((d) => people.push({ id: d.id, ...d.data() }));
+        people.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return ta - tb;
+        });
         renderTable();
+      }, (err) => {
+        console.error("Firestore read error:", err);
+        participantsBody.innerHTML = `<tr><td colspan="5" style="color:#ffa8a8;">Error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</td></tr>`;
       });
     }
 
