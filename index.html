@@ -53,17 +53,12 @@
       z-index: 1;
     }
 
-    .audio-controls {
+    /* Single circular Mute/Unmute button */
+    .audio-btn {
       position: fixed;
       top: 14px;
       right: 14px;
       z-index: 20;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .audio-btn {
       appearance: none;
       border: 1px solid rgba(230, 184, 77, 0.42);
       background: rgba(8, 24, 17, 0.84);
@@ -71,8 +66,8 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border-radius: 50%;
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       padding: 0;
       cursor: pointer;
       display: inline-flex;
@@ -91,8 +86,8 @@
       outline-offset: 2px;
     }
     .audio-btn svg {
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
       display: block;
     }
 
@@ -288,24 +283,22 @@
   <div class="bg-fixed" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-  <div class="audio-controls">
-    <button id="playPauseBtn" class="audio-btn" type="button" aria-label="Play or pause Christmas music" title="Play / Pause">
-      <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-      <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-    </button>
-    <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute Christmas music" title="Mute / Unmute">
-      <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-      </svg>
-      <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <line x1="23" y1="9" x2="17" y2="15"></line>
-        <line x1="17" y1="9" x2="23" y2="15"></line>
-      </svg>
-    </button>
-  </div>
+  <!-- Background MP3 (upload BGM.mp3 to repo root) -->
+  <audio id="bgMusic" src="BGM.mp3" loop preload="auto"></audio>
+
+  <!-- Mute / Unmute Button Only -->
+  <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute music" title="Mute / Unmute">
+    <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
 
   <main class="wrap">
     <header>
@@ -347,129 +340,49 @@
     </section>
   </main>
 
-  <!-- Standard script: Music + Snow run ALWAYS, even if Firebase is blocked -->
+  <!-- Firebase Compat SDK (non-module, reliable on GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <script>
+    // ---- MP3 Audio + Mute Toggle ----
     (function () {
-      const playPauseBtn = document.getElementById("playPauseBtn");
-      const playIcon = document.getElementById("playIcon");
-      const pauseIcon = document.getElementById("pauseIcon");
+      const audio = document.getElementById("bgMusic");
       const muteBtn = document.getElementById("muteBtn");
       const volOnIcon = document.getElementById("volOnIcon");
       const volOffIcon = document.getElementById("volOffIcon");
 
-      const notesFreq = {
-        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
-      };
-
-      const melody = [
-        ["D4", 0.35], ["G4", 0.35], ["G4", 0.18], ["A4", 0.18], ["G4", 0.18], ["F4", 0.18],
-        ["E4", 0.35], ["E4", 0.35], ["E4", 0.35],
-        ["A4", 0.35], ["A4", 0.18], ["B4", 0.18], ["A4", 0.18], ["G4", 0.18],
-        ["F4", 0.35], ["D4", 0.35], ["D4", 0.35],
-        ["B4", 0.35], ["B4", 0.18], ["C5", 0.18], ["B4", 0.18], ["A4", 0.18],
-        ["G4", 0.35], ["E4", 0.35], ["D4", 0.18], ["D4", 0.18],
-        ["E4", 0.35], ["A4", 0.35], ["F4", 0.35], ["G4", 0.65],
-        [null, 0.35],
-        ["E4", 0.25], ["E4", 0.25], ["E4", 0.5],
-        ["E4", 0.25], ["E4", 0.25], ["E4", 0.5],
-        ["E4", 0.25], ["G4", 0.25], ["C4", 0.35], ["D4", 0.18], ["E4", 0.65],
-        ["F4", 0.25], ["F4", 0.25], ["F4", 0.35], ["F4", 0.18],
-        ["F4", 0.25], ["E4", 0.25], ["E4", 0.25], ["E4", 0.15], ["E4", 0.15],
-        ["E4", 0.25], ["D4", 0.25], ["D4", 0.25], ["E4", 0.25], ["D4", 0.45], ["G4", 0.55],
-        [null, 0.6]
-      ];
-
-      let audioCtx = null;
-      let gainNode = null;
-      let isPlaying = false;
-      let isMuted = false;
-      let stepIndex = 0;
-      let timer = null;
-
-      function ensureAudio() {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return false;
-          audioCtx = new AC();
-          gainNode = audioCtx.createGain();
-          gainNode.gain.value = isMuted ? 0 : 0.14;
-          gainNode.connect(audioCtx.destination);
-        }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume().catch(function () {});
-        }
-        return true;
+      function updateMuteIcon() {
+        volOnIcon.style.display = audio.muted ? "none" : "block";
+        volOffIcon.style.display = audio.muted ? "block" : "none";
       }
 
-      function playNextNote() {
-        if (!isPlaying || !audioCtx) return;
-        const pair = melody[stepIndex];
-        stepIndex = (stepIndex + 1) % melody.length;
-        const note = pair[0];
-        const dur = pair[1];
-
-        if (note && notesFreq[note]) {
-          const osc = audioCtx.createOscillator();
-          const noteGain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(notesFreq[note], audioCtx.currentTime);
-
-          const now = audioCtx.currentTime;
-          noteGain.gain.setValueAtTime(0.001, now);
-          noteGain.gain.exponentialRampToValueAtTime(1, now + 0.02);
-          noteGain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
-
-          osc.connect(noteGain);
-          noteGain.connect(gainNode);
-          osc.start(now);
-          osc.stop(now + dur);
-        }
-        timer = setTimeout(playNextNote, dur * 1000);
-      }
-
-      function updateUI() {
-        playIcon.style.display = isPlaying ? "none" : "block";
-        pauseIcon.style.display = isPlaying ? "block" : "none";
-        volOnIcon.style.display = isMuted ? "none" : "block";
-        volOffIcon.style.display = isMuted ? "block" : "none";
-      }
-
-      function startMusic() {
-        if (!ensureAudio() || isPlaying) return;
-        isPlaying = true;
-        updateUI();
-        playNextNote();
-      }
-
-      function stopMusic() {
-        isPlaying = false;
-        clearTimeout(timer);
-        updateUI();
-      }
-
-      playPauseBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (isPlaying) stopMusic();
-        else startMusic();
+      audio.volume = 0.5;
+      audio.play().catch(function () {
+        // Browser blocked autoplay; will start on first interaction
       });
+
+      window.addEventListener("pointerdown", function unlockAudio() {
+        if (audio.paused) {
+          audio.play().catch(function () {});
+        }
+        window.removeEventListener("pointerdown", unlockAudio);
+      }, { once: true });
 
       muteBtn.addEventListener("click", function (e) {
         e.stopPropagation();
-        isMuted = !isMuted;
-        if (gainNode && audioCtx) {
-          gainNode.gain.setValueAtTime(isMuted ? 0 : 0.14, audioCtx.currentTime);
+        audio.muted = !audio.muted;
+        if (!audio.muted && audio.paused) {
+          audio.play().catch(function () {});
         }
-        updateUI();
+        updateMuteIcon();
       });
 
-      window.addEventListener("pointerdown", function unlock() {
-        if (!isPlaying) startMusic();
-        else if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-        window.removeEventListener("pointerdown", unlock);
-      }, { once: true });
+      updateMuteIcon();
+    })();
 
-      // Snow canvas
+    // ---- Snow Canvas ----
+    (function () {
       const canvas = document.getElementById("snowCanvas");
       const ctx = canvas.getContext("2d");
       const flakes = [];
@@ -505,89 +418,96 @@
       }
       requestAnimationFrame(tick);
     })();
-  </script>
 
-  <!-- Firebase Module (10.14.1 stable CDN) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getFirestore, collection, addDoc, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    // ---- Firebase Firestore ----
+    (function () {
+      const form = document.getElementById("joinForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusEl = document.getElementById("status");
+      const familyList = document.getElementById("familyList");
+      const countBadge = document.getElementById("countBadge");
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
-      authDomain: "mksecretsanta2026.firebaseapp.com",
-      projectId: "mksecretsanta2026",
-      storageBucket: "mksecretsanta2026.firebasestorage.app",
-      messagingSenderId: "5982954377",
-      appId: "1:5982954377:web:968b9976c7c747ea92f758"
-    };
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
+          .replace(/"/g, """).replace(/'/g, "'");
+      }
 
-    const form = document.getElementById("joinForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const statusEl = document.getElementById("status");
-    const familyList = document.getElementById("familyList");
-    const countBadge = document.getElementById("countBadge");
+      if (typeof firebase === "undefined") {
+        familyList.innerHTML = '<li class="empty">Firebase SDK failed to load. Check internet/ad-blocker and refresh.</li>';
+        return;
+      }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
-        .replace(/"/g, """).replace(/'/g, "'");
-    }
-
-    try {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      const participantsRef = collection(db, "secret_santa_participants");
-
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const name = document.getElementById("name").value.trim();
-        const age = Number(document.getElementById("age").value);
-        const wishlist = document.getElementById("wishlist").value.trim();
-        if (!name || !age || !wishlist) return;
-
-        submitBtn.disabled = true;
-        statusEl.className = "status";
-        statusEl.textContent = "Adding you to the list...";
-
-        try {
-          await addDoc(participantsRef, { name, age, wishlist, createdAt: serverTimestamp() });
-          form.reset();
-          statusEl.textContent = `You're in, ${name}! You've joined the Secret Santa list.`;
-        } catch (err) {
-          console.error(err);
-          statusEl.className = "status error";
-          statusEl.textContent = `Error: ${err.code || err.message}`;
-        } finally {
-          submitBtn.disabled = false;
-        }
-      });
-
-      onSnapshot(participantsRef, (snapshot) => {
-        const items = [];
-        snapshot.forEach((doc) => items.push({ id: doc.id, ...doc.data() }));
-        items.sort((a, b) => {
-          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-          return ta - tb;
+      try {
+        firebase.initializeApp({
+          apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
+          authDomain: "mksecretsanta2026.firebaseapp.com",
+          projectId: "mksecretsanta2026",
+          storageBucket: "mksecretsanta2026.firebasestorage.app",
+          messagingSenderId: "5982954377",
+          appId: "1:5982954377:web:968b9976c7c747ea92f758"
         });
-        countBadge.textContent = `${items.length} joined`;
-        if (items.length === 0) {
-          familyList.innerHTML = `<li class="empty">No one has joined yet. Be the first!</li>`;
-          return;
-        }
-        familyList.innerHTML = items.map((p) => `
-          <li class="member"><div class="member-name">${escapeHtml(p.name)}</div></li>
-        `).join("");
-      }, (err) => {
+
+        const db = firebase.firestore();
+        const participantsRef = db.collection("secret_santa_participants");
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const name = document.getElementById("name").value.trim();
+          const age = Number(document.getElementById("age").value);
+          const wishlist = document.getElementById("wishlist").value.trim();
+          if (!name || !age || !wishlist) return;
+
+          submitBtn.disabled = true;
+          statusEl.className = "status";
+          statusEl.textContent = "Adding you to the list...";
+
+          participantsRef.add({
+            name: name,
+            age: age,
+            wishlist: wishlist,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function () {
+            form.reset();
+            statusEl.textContent = "You're in, " + name + "! You've joined the Secret Santa list.";
+          }).catch(function (err) {
+            console.error(err);
+            statusEl.className = "status error";
+            statusEl.textContent = "Error: " + (err.code || err.message);
+          }).finally(function () {
+            submitBtn.disabled = false;
+          });
+        });
+
+        participantsRef.onSnapshot(function (snapshot) {
+          const items = [];
+          snapshot.forEach(function (doc) {
+            items.push(Object.assign({ id: doc.id }, doc.data()));
+          });
+          items.sort(function (a, b) {
+            const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+            const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+            return ta - tb;
+          });
+
+          countBadge.textContent = items.length + " joined";
+          if (items.length === 0) {
+            familyList.innerHTML = '<li class="empty">No one has joined yet. Be the first!</li>';
+            return;
+          }
+
+          familyList.innerHTML = items.map(function (p) {
+            return '<li class="member"><div class="member-name">' + escapeHtml(p.name) + '</div></li>';
+          }).join("");
+        }, function (err) {
+          console.error(err);
+          familyList.innerHTML = '<li class="empty">Firestore error: ' + escapeHtml(err.code || "unknown") + ' — ' + escapeHtml(err.message) + '</li>';
+        });
+      } catch (err) {
         console.error(err);
-        familyList.innerHTML = `<li class="empty">Firestore error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</li>`;
-      });
-    } catch (err) {
-      console.error(err);
-      familyList.innerHTML = `<li class="empty">Setup error: ${escapeHtml(err.message)}</li>`;
-    }
+        familyList.innerHTML = '<li class="empty">Setup error: ' + escapeHtml(err.message) + '</li>';
+      }
+    })();
   </script>
 </body>
 </html>
