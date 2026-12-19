@@ -174,6 +174,13 @@
 
     .full { grid-column: 1 / -1; }
 
+    .phone-wrap {
+      display: none;
+    }
+    .phone-wrap.show {
+      display: block;
+    }
+
     label {
       display: block;
       font-size: 0.88rem;
@@ -318,9 +325,9 @@
           <label for="age">Age</label>
           <input id="age" type="number" placeholder="e.g., 24" required min="1" max="120" />
         </div>
-        <div class="full">
-          <label for="phone">WhatsApp Number (for sending your match privately)</label>
-          <input id="phone" type="tel" placeholder="e.g., 9876543210" required maxlength="15" />
+        <div id="phoneWrap" class="full phone-wrap">
+          <label for="phone">WhatsApp Number (optional — for receiving your match privately)</label>
+          <input id="phone" type="tel" placeholder="e.g., 9876543210" maxlength="15" />
         </div>
         <div class="full">
           <label for="wishlist">Wishlist (2–3 small gift ideas)</label>
@@ -421,6 +428,26 @@
       requestAnimationFrame(tick);
     })();
 
+    // ---- Show/Hide Phone Field for Age 18+ ----
+    (function () {
+      const ageInput = document.getElementById("age");
+      const phoneWrap = document.getElementById("phoneWrap");
+      const phoneInput = document.getElementById("phone");
+
+      function togglePhoneField() {
+        const ageVal = Number(ageInput.value);
+        if (ageVal >= 18) {
+          phoneWrap.classList.add("show");
+        } else {
+          phoneWrap.classList.remove("show");
+          phoneInput.value = "";
+        }
+      }
+
+      ageInput.addEventListener("input", togglePhoneField);
+      ageInput.addEventListener("change", togglePhoneField);
+    })();
+
     // ---- Firebase Firestore ----
     (function () {
       const form = document.getElementById("joinForm");
@@ -428,6 +455,7 @@
       const statusEl = document.getElementById("status");
       const familyList = document.getElementById("familyList");
       const countBadge = document.getElementById("countBadge");
+      const phoneWrap = document.getElementById("phoneWrap");
 
       function showEmptyMessage(msg) {
         familyList.innerHTML = "";
@@ -459,9 +487,9 @@
           e.preventDefault();
           const name = document.getElementById("name").value.trim();
           const age = Number(document.getElementById("age").value);
-          const phone = document.getElementById("phone").value.replace(/\D/g, "");
+          const phone = age >= 18 ? document.getElementById("phone").value.replace(/\D/g, "") : "";
           const wishlist = document.getElementById("wishlist").value.trim();
-          if (!name || !age || !phone || !wishlist) return;
+          if (!name || !age || !wishlist) return;
 
           submitBtn.disabled = true;
           statusEl.className = "status";
@@ -475,6 +503,7 @@
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           }).then(function () {
             form.reset();
+            phoneWrap.classList.remove("show");
             statusEl.textContent = "You're in, " + name + "! You've joined the Secret Santa list.";
           }).catch(function (err) {
             console.error(err);
