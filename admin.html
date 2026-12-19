@@ -27,7 +27,7 @@
       font-family: var(--font);
       padding: 28px 18px 60px;
     }
-    .wrap { max-width: 900px; margin: 0 auto; }
+    .wrap { max-width: 920px; margin: 0 auto; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -38,16 +38,16 @@
     h1 { margin: 0 0 8px; font-size: 1.7rem; color: var(--gold); }
     h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--gold); }
     p { color: var(--muted); margin: 0 0 12px; }
-    input {
+    input, select {
       background: #081811;
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 9px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
-    input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+    input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
     button {
       border: none;
       border-radius: 9px;
@@ -80,16 +80,57 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 13px 15px;
-      margin-bottom: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pair-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
     }
+    .pair-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .kids-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .kid-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #081811;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .kid-check input { margin: 0; accent-color: var(--gold); }
+    .warn-box {
+      background: rgba(201, 42, 42, 0.16);
+      border: 1px solid rgba(255, 168, 168, 0.4);
+      color: #ffd8d8;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
     .hidden { display: none; }
     .err { color: #ffa8a8; margin-top: 8px; font-size: 0.9rem; }
+    .muted-small { font-size: 0.84rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -139,16 +180,20 @@
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:12px;">
           <h2 style="margin:0;">Pairing & Matchmaking</h2>
-          <button id="randomPairBtn" class="gold">Random Pair All</button>
+          <div class="row">
+            <button id="manualPairBtn" class="secondary">Manual / Edit Pairings</button>
+            <button id="randomPairBtn" class="gold">Random Pair All</button>
+          </div>
         </div>
+        <div id="pairWarning" class="warn-box hidden"></div>
         <div id="pairingsContainer">
-          <p>Click <strong>Random Pair All</strong> once everyone has joined.</p>
+          <p>Click <strong>Random Pair All</strong> to shuffle everyone, or <strong>Manual / Edit Pairings</strong> to assign anyone yourself.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Firebase Compat SDK (matches index.html) -->
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
@@ -162,6 +207,9 @@
       let participantsRef = null;
       let syncing = false;
 
+      // Current editable pairing state: [{ giverId, adultRecipientId, kidIds: [] }]
+      let currentPairings = [];
+
       const loginCard = document.getElementById("loginCard");
       const adminApp = document.getElementById("adminApp");
       const loginForm = document.getElementById("loginForm");
@@ -171,7 +219,9 @@
       const cutoffVal = document.getElementById("cutoffVal");
       const summaryCounts = document.getElementById("summaryCounts");
       const participantsBody = document.getElementById("participantsBody");
+      const manualPairBtn = document.getElementById("manualPairBtn");
       const randomPairBtn = document.getElementById("randomPairBtn");
+      const pairWarning = document.getElementById("pairWarning");
       const pairingsContainer = document.getElementById("pairingsContainer");
       const clearAllBtn = document.getElementById("clearAllBtn");
 
@@ -221,15 +271,30 @@
             return ta - tb;
           });
           renderTable();
+          if (currentPairings.length > 0) {
+            renderPairings();
+          }
         }, function (err) {
           console.error(err);
           showTableMessage("Firestore error: " + (err.code || "unknown") + " — " + err.message, true);
         });
       }
 
+      function getElders() {
+        return people.filter(function (p) { return Number(p.age) >= cutoff; });
+      }
+
+      function getKids() {
+        return people.filter(function (p) { return Number(p.age) < cutoff; });
+      }
+
+      function findPerson(id) {
+        return people.find(function (p) { return p.id === id; }) || null;
+      }
+
       function renderTable() {
-        const elders = people.filter(function (p) { return Number(p.age) >= cutoff; });
-        const kids = people.filter(function (p) { return Number(p.age) < cutoff; });
+        const elders = getElders();
+        const kids = getKids();
         summaryCounts.textContent = elders.length + " Elders • " + kids.length + " Children";
 
         if (people.length === 0) {
@@ -279,6 +344,208 @@
         });
       }
 
+      function buildWarning(elders, kids) {
+        const warnings = [];
+        const assignedAdultIds = {};
+        const assignedKidIds = {};
+
+        currentPairings.forEach(function (row) {
+          const giver = findPerson(row.giverId);
+          if (!giver) return;
+          if (!row.adultRecipientId) {
+            warnings.push(giver.name + " has no Elder selected.");
+          } else {
+            if (row.adultRecipientId === row.giverId) {
+              warnings.push(giver.name + " is paired with themselves.");
+            }
+            assignedAdultIds[row.adultRecipientId] = (assignedAdultIds[row.adultRecipientId] || 0) + 1;
+          }
+          row.kidIds.forEach(function (kidId) {
+            assignedKidIds[kidId] = (assignedKidIds[kidId] || 0) + 1;
+          });
+        });
+
+        elders.forEach(function (e) {
+          const count = assignedAdultIds[e.id] || 0;
+          if (count > 1) warnings.push(e.name + " is assigned as Elder recipient " + count + " times.");
+        });
+
+        kids.forEach(function (k) {
+          const count = assignedKidIds[k.id] || 0;
+          if (count === 0) warnings.push("Child " + k.name + " is not assigned to anyone yet.");
+          if (count > 1) warnings.push("Child " + k.name + " is assigned to " + count + " Elders.");
+        });
+
+        if (warnings.length > 0) {
+          pairWarning.textContent = "Heads up: " + warnings.join(" ");
+          pairWarning.classList.remove("hidden");
+        } else {
+          pairWarning.textContent = "";
+          pairWarning.classList.add("hidden");
+        }
+      }
+
+      function renderPairings() {
+        const elders = getElders();
+        const kids = getKids();
+        pairingsContainer.innerHTML = "";
+
+        if (elders.length < 2) {
+          pairWarning.classList.add("hidden");
+          const p = document.createElement("p");
+          p.style.color = "#ffa8a8";
+          p.textContent = "Need at least 2 Elders to run the exchange.";
+          pairingsContainer.appendChild(p);
+          return;
+        }
+
+        // Keep only active elders in currentPairings
+        const elderIds = elders.map(function (e) { return e.id; });
+        const kidIdsValid = kids.map(function (k) { return k.id; });
+        currentPairings = currentPairings.filter(function (row) {
+          return elderIds.indexOf(row.giverId) !== -1;
+        });
+        elders.forEach(function (e) {
+          if (!currentPairings.some(function (r) { return r.giverId === e.id; })) {
+            currentPairings.push({ giverId: e.id, adultRecipientId: "", kidIds: [] });
+          }
+        });
+        currentPairings.forEach(function (row) {
+          if (row.adultRecipientId && elderIds.indexOf(row.adultRecipientId) === -1) {
+            row.adultRecipientId = "";
+          }
+          row.kidIds = row.kidIds.filter(function (id) { return kidIdsValid.indexOf(id) !== -1; });
+        });
+
+        buildWarning(elders, kids);
+
+        currentPairings.forEach(function (row) {
+          const giver = findPerson(row.giverId);
+          if (!giver) return;
+          const adultRec = findPerson(row.adultRecipientId);
+          const assignedKids = row.kidIds.map(findPerson).filter(Boolean);
+
+          const card = document.createElement("div");
+          card.className = "pair-card";
+
+          const head = document.createElement("div");
+          head.className = "pair-head";
+
+          const titleWrap = document.createElement("div");
+          const title = document.createElement("div");
+          title.style.fontWeight = "700";
+          const allNames = assignedKids.map(function (k) { return k.name; });
+          if (adultRec) allNames.push(adultRec.name);
+          title.textContent = giver.name + " → " + (allNames.length ? allNames.join(", ") : "Unassigned");
+
+          const wishLine = document.createElement("div");
+          wishLine.className = "muted-small";
+          wishLine.style.marginTop = "3px";
+          const wishParts = assignedKids.map(function (k) { return k.name + ": " + k.wishlist; });
+          if (adultRec) wishParts.push(adultRec.name + ": " + adultRec.wishlist);
+          wishLine.textContent = wishParts.length ? wishParts.join(" • ") : "Pick someone below.";
+
+          titleWrap.appendChild(title);
+          titleWrap.appendChild(wishLine);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "secondary";
+          copyBtn.textContent = "Copy WhatsApp";
+          copyBtn.addEventListener("click", function () {
+            const lines = [];
+            assignedKids.forEach(function (k) {
+              lines.push("- " + k.name + " (Wishlist: " + k.wishlist + ")");
+            });
+            if (adultRec) {
+              lines.push("- " + adultRec.name + " (Wishlist: " + adultRec.wishlist + ")");
+            }
+            const msg =
+              "🎄 Secret Santa 2026!\n" +
+              "Hi " + giver.name + "!\n" +
+              "You are Secret Santa for:\n" +
+              (lines.length ? lines.join("\n") : "- (Not assigned yet)") + "\n" +
+              "Buy a gift according to their wishlist\n" +
+              "Keep it a secret! 🤫";
+
+            navigator.clipboard.writeText(msg).then(function () {
+              copyBtn.textContent = "Copied!";
+              setTimeout(function () { copyBtn.textContent = "Copy WhatsApp"; }, 1500);
+            }).catch(console.error);
+          });
+
+          head.appendChild(titleWrap);
+          head.appendChild(copyBtn);
+          card.appendChild(head);
+
+          // Manual controls row
+          const controls = document.createElement("div");
+          controls.className = "pair-controls";
+
+          const elderWrap = document.createElement("div");
+          elderWrap.className = "row";
+          elderWrap.style.gap = "6px";
+          const elderLbl = document.createElement("label");
+          elderLbl.textContent = "Elder:";
+          elderLbl.className = "muted-small";
+          const select = document.createElement("select");
+          const emptyOpt = document.createElement("option");
+          emptyOpt.value = "";
+          emptyOpt.textContent = "-- Select Elder --";
+          select.appendChild(emptyOpt);
+
+          elders.forEach(function (candidate) {
+            const opt = document.createElement("option");
+            opt.value = candidate.id;
+            opt.textContent = candidate.id === giver.id ? candidate.name + " (self)" : candidate.name;
+            if (candidate.id === row.adultRecipientId) opt.selected = true;
+            select.appendChild(opt);
+          });
+
+          select.addEventListener("change", function () {
+            row.adultRecipientId = select.value;
+            renderPairings();
+          });
+
+          elderWrap.appendChild(elderLbl);
+          elderWrap.appendChild(select);
+          controls.appendChild(elderWrap);
+
+          if (kids.length > 0) {
+            const kidsWrap = document.createElement("div");
+            kidsWrap.className = "kids-grid";
+            const kLbl = document.createElement("span");
+            kLbl.textContent = "Children:";
+            kLbl.className = "muted-small";
+            kidsWrap.appendChild(kLbl);
+
+            kids.forEach(function (kid) {
+              const label = document.createElement("label");
+              label.className = "kid-check";
+              const cb = document.createElement("input");
+              cb.type = "checkbox";
+              cb.checked = row.kidIds.indexOf(kid.id) !== -1;
+              cb.addEventListener("change", function () {
+                if (cb.checked) {
+                  if (row.kidIds.indexOf(kid.id) === -1) row.kidIds.push(kid.id);
+                } else {
+                  row.kidIds = row.kidIds.filter(function (id) { return id !== kid.id; });
+                }
+                renderPairings();
+              });
+              const txt = document.createElement("span");
+              txt.textContent = kid.name;
+              label.appendChild(cb);
+              label.appendChild(txt);
+              kidsWrap.appendChild(label);
+            });
+            controls.appendChild(kidsWrap);
+          }
+
+          card.appendChild(controls);
+          pairingsContainer.appendChild(card);
+        });
+      }
+
       loginForm.addEventListener("submit", function (e) {
         e.preventDefault();
         if (pwInput.value.trim() === ADMIN_PASSWORD) {
@@ -295,6 +562,9 @@
         cutoff = Number(cutoffRange.value);
         cutoffVal.textContent = String(cutoff);
         renderTable();
+        if (currentPairings.length > 0) {
+          renderPairings();
+        }
       });
 
       function shuffle(arr) {
@@ -308,12 +578,22 @@
         return a;
       }
 
-      randomPairBtn.addEventListener("click", function () {
-        const elders = people.filter(function (p) { return Number(p.age) >= cutoff; });
-        const kids = shuffle(people.filter(function (p) { return Number(p.age) < cutoff; }));
+      manualPairBtn.addEventListener("click", function () {
+        const elders = getElders();
+        if (currentPairings.length === 0) {
+          currentPairings = elders.map(function (e) {
+            return { giverId: e.id, adultRecipientId: "", kidIds: [] };
+          });
+        }
+        renderPairings();
+      });
 
-        pairingsContainer.innerHTML = "";
+      randomPairBtn.addEventListener("click", function () {
+        const elders = getElders();
+        const kids = shuffle(getKids());
         if (elders.length < 2) {
+          pairWarning.classList.add("hidden");
+          pairingsContainer.innerHTML = "";
           const p = document.createElement("p");
           p.style.color = "#ffa8a8";
           p.textContent = "Need at least 2 Elders to run the exchange.";
@@ -322,60 +602,19 @@
         }
 
         const shuffledElders = shuffle(elders);
-        const results = shuffledElders.map(function (giver, idx) {
+        currentPairings = shuffledElders.map(function (giver, idx) {
           return {
-            giver: giver,
-            adultRecipient: shuffledElders[(idx + 1) % shuffledElders.length],
-            kidsAssigned: []
+            giverId: giver.id,
+            adultRecipientId: shuffledElders[(idx + 1) % shuffledElders.length].id,
+            kidIds: []
           };
         });
 
         kids.forEach(function (kid, idx) {
-          results[idx % results.length].kidsAssigned.push(kid);
+          currentPairings[idx % currentPairings.length].kidIds.push(kid.id);
         });
 
-        results.forEach(function (r) {
-          const kidNames = r.kidsAssigned.map(function (k) { return k.name; }).join(", ");
-          const kidText = r.kidsAssigned.map(function (k) { return k.name + " (" + k.wishlist + ")"; }).join(", ");
-          const msg =
-            "🎄 Secret Santa 2026!\nHi " + r.giver.name + "!\n" +
-            "• Your Elder giftee: " + r.adultRecipient.name + "\n  Wishlist: " + r.adultRecipient.wishlist + "\n" +
-            (r.kidsAssigned.length
-              ? "• You are also Santa for: " + r.kidsAssigned.map(function (k) { return k.name + " (Wishlist: " + k.wishlist + ")"; }).join(" | ") + "\n"
-              : "") +
-            "Keep it a secret! 🤫";
-
-          const card = document.createElement("div");
-          card.className = "pair-card";
-
-          const info = document.createElement("div");
-          const line1 = document.createElement("div");
-          line1.textContent = r.giver.name + " → Elder: " + r.adultRecipient.name + (r.kidsAssigned.length ? " | Child Santa for: " + kidNames : "");
-          line1.style.fontWeight = "700";
-
-          const line2 = document.createElement("div");
-          line2.style.fontSize = "0.84rem";
-          line2.style.color = "var(--muted)";
-          line2.style.marginTop = "4px";
-          line2.textContent = "Adult wish: " + r.adultRecipient.wishlist + (r.kidsAssigned.length ? " • Kid wish: " + kidText : "");
-
-          info.appendChild(line1);
-          info.appendChild(line2);
-
-          const copyBtn = document.createElement("button");
-          copyBtn.className = "secondary";
-          copyBtn.textContent = "Copy WhatsApp";
-          copyBtn.addEventListener("click", function () {
-            navigator.clipboard.writeText(msg).then(function () {
-              copyBtn.textContent = "Copied!";
-              setTimeout(function () { copyBtn.textContent = "Copy WhatsApp"; }, 1500);
-            }).catch(console.error);
-          });
-
-          card.appendChild(info);
-          card.appendChild(copyBtn);
-          pairingsContainer.appendChild(card);
-        });
+        renderPairings();
       });
 
       clearAllBtn.addEventListener("click", function () {
@@ -395,6 +634,8 @@
             participantsRef.doc(p.id).delete().catch(console.error);
           });
         }
+        currentPairings = [];
+        pairWarning.classList.add("hidden");
         pairingsContainer.innerHTML = "<p>All participants cleared.</p>";
         clearArmed = false;
         clearAllBtn.textContent = "Clear All Participants";
