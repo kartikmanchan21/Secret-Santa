@@ -215,14 +215,6 @@
       font-weight: 700;
       font-size: 1.03rem;
       color: #ffffff;
-      margin-bottom: 4px;
-    }
-
-    .member-wish {
-      font-size: 0.94rem;
-      color: var(--muted);
-      line-height: 1.45;
-      margin: 0;
     }
 
     .empty {
@@ -246,7 +238,7 @@
     <header>
       <div class="pill">Christmas 2026 • Join Now</div>
       <h1>Family Secret Santa</h1>
-      <p class="subtitle">“Add your name and wishlist below to join this year’s Christmas gift exchange before pairings close!”</p>
+      <p class="subtitle">“Add your name and wishlist below to join! Wishlists stay hidden until pairings are revealed.”</p>
     </header>
 
     <section class="card" aria-labelledby="join-heading">
@@ -310,11 +302,11 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
     }
 
     form.addEventListener("submit", async (e) => {
@@ -337,7 +329,7 @@
           createdAt: serverTimestamp()
         });
         form.reset();
-        statusEl.textContent = `You're in, ${name}! Your wishlist is now live.`;
+        statusEl.textContent = `You're in, ${name}! You've joined the Secret Santa list.`;
       } catch (err) {
         console.error(err);
         statusEl.className = "status error";
@@ -361,7 +353,6 @@
       familyList.innerHTML = items.map((p) => `
         <li class="member">
           <div class="member-name">${escapeHtml(p.name)}</div>
-          <p class="member-wish">Wishlist: ${escapeHtml(p.wishlist)}</p>
         </li>
       `).join("");
     }, (err) => {
