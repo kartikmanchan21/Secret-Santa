@@ -109,7 +109,7 @@
         <div class="row" style="justify-content:space-between;">
           <div>
             <h1>Secret Santa Admin Panel</h1>
-            <p style="margin:0;">Private view — live synced with <code>index.html</code>.</p>
+            <p style="margin:0;">Private view — live synced with index.html.</p>
           </div>
           <button id="clearAllBtn" class="secondary">Clear All Participants</button>
         </div>
@@ -148,15 +148,136 @@
     </div>
   </div>
 
-  <!-- Standard script: Login ALWAYS works without reloading -->
+  <!-- Firebase Compat SDK (matches index.html) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <script>
     (function () {
       const ADMIN_PASSWORD = "santa2026";
+      let people = [];
+      let cutoff = 18;
+      let clearArmed = false;
+      let db = null;
+      let participantsRef = null;
+      let syncing = false;
+
       const loginCard = document.getElementById("loginCard");
       const adminApp = document.getElementById("adminApp");
       const loginForm = document.getElementById("loginForm");
       const pwInput = document.getElementById("pwInput");
       const loginErr = document.getElementById("loginErr");
+      const cutoffRange = document.getElementById("cutoffRange");
+      const cutoffVal = document.getElementById("cutoffVal");
+      const summaryCounts = document.getElementById("summaryCounts");
+      const participantsBody = document.getElementById("participantsBody");
+      const randomPairBtn = document.getElementById("randomPairBtn");
+      const pairingsContainer = document.getElementById("pairingsContainer");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+
+      function showTableMessage(msg, isError) {
+        participantsBody.innerHTML = "";
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.style.color = isError ? "#ffa8a8" : "var(--muted)";
+        td.textContent = msg;
+        tr.appendChild(td);
+        participantsBody.appendChild(tr);
+      }
+
+      function initFirebase() {
+        if (db) return true;
+        if (typeof firebase === "undefined") {
+          showTableMessage("Firebase SDK failed to load. Check internet/ad-blocker and refresh.", true);
+          return false;
+        }
+        firebase.initializeApp({
+          apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
+          authDomain: "mksecretsanta2026.firebaseapp.com",
+          projectId: "mksecretsanta2026",
+          storageBucket: "mksecretsanta2026.firebasestorage.app",
+          messagingSenderId: "5982954377",
+          appId: "1:5982954377:web:968b9976c7c747ea92f758"
+        });
+        db = firebase.firestore();
+        participantsRef = db.collection("secret_santa_participants");
+        return true;
+      }
+
+      function startSync() {
+        if (syncing) return;
+        if (!initFirebase()) return;
+        syncing = true;
+
+        participantsRef.onSnapshot(function (snap) {
+          people = [];
+          snap.forEach(function (d) {
+            people.push(Object.assign({ id: d.id }, d.data()));
+          });
+          people.sort(function (a, b) {
+            const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+            const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+            return ta - tb;
+          });
+          renderTable();
+        }, function (err) {
+          console.error(err);
+          showTableMessage("Firestore error: " + (err.code || "unknown") + " — " + err.message, true);
+        });
+      }
+
+      function renderTable() {
+        const elders = people.filter(function (p) { return Number(p.age) >= cutoff; });
+        const kids = people.filter(function (p) { return Number(p.age) < cutoff; });
+        summaryCounts.textContent = elders.length + " Elders • " + kids.length + " Children";
+
+        if (people.length === 0) {
+          showTableMessage("No participants yet.", false);
+          return;
+        }
+
+        participantsBody.innerHTML = "";
+        people.forEach(function (p) {
+          const isElder = Number(p.age) >= cutoff;
+          const tr = document.createElement("tr");
+
+          const tdName = document.createElement("td");
+          const strong = document.createElement("strong");
+          strong.textContent = p.name || "";
+          tdName.appendChild(strong);
+
+          const tdAge = document.createElement("td");
+          tdAge.textContent = String(p.age || "");
+
+          const tdRole = document.createElement("td");
+          const span = document.createElement("span");
+          span.className = "tag " + (isElder ? "elder" : "child");
+          span.textContent = isElder ? "Elder (Gives & Gets)" : "Child (Receives)";
+          tdRole.appendChild(span);
+
+          const tdWish = document.createElement("td");
+          tdWish.textContent = p.wishlist || "";
+
+          const tdAct = document.createElement("td");
+          const btn = document.createElement("button");
+          btn.className = "secondary";
+          btn.textContent = "Remove";
+          btn.addEventListener("click", function () {
+            if (participantsRef) {
+              participantsRef.doc(p.id).delete().catch(console.error);
+            }
+          });
+          tdAct.appendChild(btn);
+
+          tr.appendChild(tdName);
+          tr.appendChild(tdAge);
+          tr.appendChild(tdRole);
+          tr.appendChild(tdWish);
+          tr.appendChild(tdAct);
+          participantsBody.appendChild(tr);
+        });
+      }
 
       loginForm.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -164,191 +285,122 @@
           loginCard.classList.add("hidden");
           adminApp.classList.remove("hidden");
           loginErr.textContent = "";
-          if (typeof window.startSecretSantaSync === "function") {
-            window.startSecretSantaSync();
-          }
+          startSync();
         } else {
           loginErr.textContent = "Wrong password.";
         }
       });
-    })();
-  </script>
 
-  <!-- Firebase Module (10.14.1 stable CDN) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getFirestore, collection, onSnapshot, deleteDoc, doc
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
-      authDomain: "mksecretsanta2026.firebaseapp.com",
-      projectId: "mksecretsanta2026",
-      storageBucket: "mksecretsanta2026.firebasestorage.app",
-      messagingSenderId: "5982954377",
-      appId: "1:5982954377:web:968b9976c7c747ea92f758"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const participantsRef = collection(db, "secret_santa_participants");
-
-    let people = [];
-    let cutoff = 18;
-    let clearArmed = false;
-
-    const cutoffRange = document.getElementById("cutoffRange");
-    const cutoffVal = document.getElementById("cutoffVal");
-    const summaryCounts = document.getElementById("summaryCounts");
-    const participantsBody = document.getElementById("participantsBody");
-    const randomPairBtn = document.getElementById("randomPairBtn");
-    const pairingsContainer = document.getElementById("pairingsContainer");
-    const clearAllBtn = document.getElementById("clearAllBtn");
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")
-        .replace(/"/g, """).replace(/'/g, "'");
-    }
-
-    function renderTable() {
-      const elders = people.filter((p) => Number(p.age) >= cutoff);
-      const kids = people.filter((p) => Number(p.age) < cutoff);
-      summaryCounts.textContent = `${elders.length} Elders • ${kids.length} Children`;
-
-      if (people.length === 0) {
-        participantsBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No participants yet.</td></tr>`;
-        return;
-      }
-
-      participantsBody.innerHTML = people.map((p) => {
-        const isElder = Number(p.age) >= cutoff;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(p.name)}</strong></td>
-            <td>${escapeHtml(p.age)}</td>
-            <td><span class="tag ${isElder ? "elder" : "child"}">${isElder ? "Elder (Gives & Gets)" : "Child (Receives)"}</span></td>
-            <td>${escapeHtml(p.wishlist)}</td>
-            <td><button class="secondary" data-del="${p.id}">Remove</button></td>
-          </tr>
-        `;
-      }).join("");
-
-      participantsBody.querySelectorAll("[data-del]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          await deleteDoc(doc(db, "secret_santa_participants", btn.dataset.del));
-        });
-      });
-    }
-
-    window.startSecretSantaSync = function () {
-      onSnapshot(participantsRef, (snap) => {
-        people = [];
-        snap.forEach((d) => people.push({ id: d.id, ...d.data() }));
-        people.sort((a, b) => {
-          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-          return ta - tb;
-        });
+      cutoffRange.addEventListener("input", function () {
+        cutoff = Number(cutoffRange.value);
+        cutoffVal.textContent = String(cutoff);
         renderTable();
-      }, (err) => {
-        console.error(err);
-        participantsBody.innerHTML = `<tr><td colspan="5" style="color:#ffa8a8;">Firestore error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</td></tr>`;
-      });
-    };
-
-    cutoffRange.addEventListener("input", () => {
-      cutoff = Number(cutoffRange.value);
-      cutoffVal.textContent = cutoff;
-      renderTable();
-    });
-
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    randomPairBtn.addEventListener("click", () => {
-      const elders = people.filter((p) => Number(p.age) >= cutoff);
-      const kids = shuffle(people.filter((p) => Number(p.age) < cutoff));
-
-      if (elders.length < 2) {
-        pairingsContainer.innerHTML = `<p style="color:#ffa8a8;">Need at least 2 Elders to run the exchange.</p>`;
-        return;
-      }
-
-      const shuffledElders = shuffle(elders);
-      const results = shuffledElders.map((giver, idx) => ({
-        giver,
-        adultRecipient: shuffledElders[(idx + 1) % shuffledElders.length],
-        kidsAssigned: []
-      }));
-
-      kids.forEach((kid, idx) => {
-        results[idx % results.length].kidsAssigned.push(kid);
       });
 
-      pairingsContainer.innerHTML = results.map((r) => {
-        const kidText = r.kidsAssigned.length
-          ? r.kidsAssigned.map((k) => `${k.name} (${k.wishlist})`).join(", ")
-          : "None";
-        const msg =
-          `🎄 Secret Santa 2026!\nHi ${r.giver.name}!\n` +
-          `• Your Elder giftee: ${r.adultRecipient.name}\n  Wishlist: ${r.adultRecipient.wishlist}\n` +
-          (r.kidsAssigned.length
-            ? `• You are also Santa for: ${r.kidsAssigned.map((k) => `${k.name} (Wishlist: ${k.wishlist})`).join(" | ")}\n`
-            : "") +
-          `Keep it a secret! 🤫`;
-        return `
-          <div class="pair-card">
-            <div>
-              <strong>${escapeHtml(r.giver.name)}</strong> →
-              Elder: <strong>${escapeHtml(r.adultRecipient.name)}</strong>
-              ${r.kidsAssigned.length ? ` | Child Santa for: <strong>${escapeHtml(r.kidsAssigned.map((k) => k.name).join(", "))}</strong>` : ""}
-              <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
-                Adult wish: ${escapeHtml(r.adultRecipient.wishlist)}${r.kidsAssigned.length ? ` • Kid wish: ${escapeHtml(kidText)}` : ""}
-              </div>
-            </div>
-            <button class="secondary" data-msg="${encodeURIComponent(msg)}">Copy WhatsApp</button>
-          </div>
-        `;
-      }).join("");
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
+      }
 
-      pairingsContainer.querySelectorAll("[data-msg]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          await navigator.clipboard.writeText(decodeURIComponent(btn.dataset.msg));
-          const old = btn.textContent;
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = old), 1500);
+      randomPairBtn.addEventListener("click", function () {
+        const elders = people.filter(function (p) { return Number(p.age) >= cutoff; });
+        const kids = shuffle(people.filter(function (p) { return Number(p.age) < cutoff; }));
+
+        pairingsContainer.innerHTML = "";
+        if (elders.length < 2) {
+          const p = document.createElement("p");
+          p.style.color = "#ffa8a8";
+          p.textContent = "Need at least 2 Elders to run the exchange.";
+          pairingsContainer.appendChild(p);
+          return;
+        }
+
+        const shuffledElders = shuffle(elders);
+        const results = shuffledElders.map(function (giver, idx) {
+          return {
+            giver: giver,
+            adultRecipient: shuffledElders[(idx + 1) % shuffledElders.length],
+            kidsAssigned: []
+          };
+        });
+
+        kids.forEach(function (kid, idx) {
+          results[idx % results.length].kidsAssigned.push(kid);
+        });
+
+        results.forEach(function (r) {
+          const kidNames = r.kidsAssigned.map(function (k) { return k.name; }).join(", ");
+          const kidText = r.kidsAssigned.map(function (k) { return k.name + " (" + k.wishlist + ")"; }).join(", ");
+          const msg =
+            "🎄 Secret Santa 2026!\nHi " + r.giver.name + "!\n" +
+            "• Your Elder giftee: " + r.adultRecipient.name + "\n  Wishlist: " + r.adultRecipient.wishlist + "\n" +
+            (r.kidsAssigned.length
+              ? "• You are also Santa for: " + r.kidsAssigned.map(function (k) { return k.name + " (Wishlist: " + k.wishlist + ")"; }).join(" | ") + "\n"
+              : "") +
+            "Keep it a secret! 🤫";
+
+          const card = document.createElement("div");
+          card.className = "pair-card";
+
+          const info = document.createElement("div");
+          const line1 = document.createElement("div");
+          line1.textContent = r.giver.name + " → Elder: " + r.adultRecipient.name + (r.kidsAssigned.length ? " | Child Santa for: " + kidNames : "");
+          line1.style.fontWeight = "700";
+
+          const line2 = document.createElement("div");
+          line2.style.fontSize = "0.84rem";
+          line2.style.color = "var(--muted)";
+          line2.style.marginTop = "4px";
+          line2.textContent = "Adult wish: " + r.adultRecipient.wishlist + (r.kidsAssigned.length ? " • Kid wish: " + kidText : "");
+
+          info.appendChild(line1);
+          info.appendChild(line2);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "secondary";
+          copyBtn.textContent = "Copy WhatsApp";
+          copyBtn.addEventListener("click", function () {
+            navigator.clipboard.writeText(msg).then(function () {
+              copyBtn.textContent = "Copied!";
+              setTimeout(function () { copyBtn.textContent = "Copy WhatsApp"; }, 1500);
+            }).catch(console.error);
+          });
+
+          card.appendChild(info);
+          card.appendChild(copyBtn);
+          pairingsContainer.appendChild(card);
         });
       });
-    });
 
-    clearAllBtn.addEventListener("click", async () => {
-      if (!clearArmed) {
-        clearArmed = true;
-        clearAllBtn.textContent = "Confirm Clear All?";
-        clearAllBtn.style.background = "#c92a2a";
-        setTimeout(() => {
-          clearArmed = false;
-          clearAllBtn.textContent = "Clear All Participants";
-          clearAllBtn.style.background = "";
-        }, 4000);
-        return;
-      }
-      for (const p of people) {
-        await deleteDoc(doc(db, "secret_santa_participants", p.id));
-      }
-      pairingsContainer.innerHTML = `<p>All participants cleared.</p>`;
-      clearArmed = false;
-      clearAllBtn.textContent = "Clear All Participants";
-      clearAllBtn.style.background = "";
-    });
+      clearAllBtn.addEventListener("click", function () {
+        if (!clearArmed) {
+          clearArmed = true;
+          clearAllBtn.textContent = "Confirm Clear All?";
+          clearAllBtn.style.background = "#c92a2a";
+          setTimeout(function () {
+            clearArmed = false;
+            clearAllBtn.textContent = "Clear All Participants";
+            clearAllBtn.style.background = "";
+          }, 4000);
+          return;
+        }
+        if (participantsRef) {
+          people.forEach(function (p) {
+            participantsRef.doc(p.id).delete().catch(console.error);
+          });
+        }
+        pairingsContainer.innerHTML = "<p>All participants cleared.</p>";
+        clearArmed = false;
+        clearAllBtn.textContent = "Clear All Participants";
+        clearAllBtn.style.background = "";
+      });
+    })();
   </script>
 </body>
 </html>
