@@ -11,28 +11,38 @@
   <style>
     :root {
       --bg: #07130e;
-      --surface: #0d2119;
-      --surface-2: #132e23;
-      --border: #1e4234;
+      --surface: rgba(13, 33, 25, 0.93);
+      --surface-2: rgba(19, 46, 35, 0.9);
+      --border: rgba(30, 66, 52, 0.7);
       --text: #eef6f1;
       --muted: #98b8a8;
       --accent: #c92a2a;
       --accent-hover: #e03131;
       --gold: #e6b84d;
       --focus: #f4d35e;
-      --shadow: 0 18px 40px rgba(3, 14, 9, 0.55);
+      --shadow: 0 18px 40px rgba(3, 14, 9, 0.65);
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; overflow-x: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+    html, body { margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden; background-color: var(--bg); color: var(--text); font-family: var(--font); }
+    
     body {
-      min-height: 100svh;
-      background:
-        radial-gradient(circle at 15% 10%, rgba(201, 42, 42, 0.14), transparent 45%),
-        radial-gradient(circle at 85% 90%, rgba(230, 184, 77, 0.10), transparent 45%),
-        linear-gradient(180deg, #07130e 0%, #0a1b14 55%, #06110c 100%);
+      background-image: url('04a390-6-original.jpg');
+      background-size: cover;
+      background-position: center bottom;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
       position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 19, 14, 0.8) 0%, rgba(7, 19, 14, 0.35) 50%, rgba(7, 19, 14, 0.7) 100%);
+      pointer-events: none;
+      z-index: 0;
     }
 
     #snowCanvas {
@@ -41,360 +51,23 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 0;
+      z-index: 1;
     }
 
     .wrap {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       max-width: 760px;
       margin: 0 auto;
-      padding: 28px 18px 56px;
+      padding: 32px 18px 64px;
     }
 
     header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
 
     .pill {
       display: inline-block;
       padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(201, 42, 42, 0.2);
-      border: 1px solid rgba(201, 42, 42, 0.45);
-      color: #ffd8d8;
-      font-size: 0.82rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      margin: 0 0 8px;
-      font-size: clamp(1.9rem, 5vw, 2.7rem);
-      line-height: 1.12;
-      color: #f6fbf8;
-    }
-
-    .subtitle {
-      margin: 0 auto;
-      max-width: 52ch;
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1.5;
-      hanging-punctuation: first last;
-    }
-
-    .card {
-      background: rgba(13, 33, 25, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
-      backdrop-filter: blur(8px);
-    }
-
-    h2 {
-      margin: 0 0 14px;
-      font-size: 1.2rem;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .count-badge {
-      font-size: 0.85rem;
-      font-variant-numeric: slashed-zero tabular-nums;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-
-    form {
-      display: grid;
-      grid-template-columns: 1fr 120px;
-      gap: 12px;
-    }
-
-    .full { grid-column: 1 / -1; }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: #d4e8dd;
-      margin-bottom: 6px;
-    }
-
-    input, textarea {
-      width: 100%;
-      background: #081811;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 11px 13px;
-      font-family: inherit;
-      font-size: 0.98rem;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input[type="number"] {
-      font-variant-numeric: slashed-zero tabular-nums;
-    }
-
-    input:focus, textarea:focus {
-      border-color: var(--focus);
-      box-shadow: 0 0 0 3px rgba(244, 211, 94, 0.25);
-    }
-
-    textarea {
-      min-height: 78px;
-      resize: vertical;
-    }
-
-    .btn-row {
-      grid-column: 1 / -1;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 4px;
-    }
-
-    button {
-      appearance: none;
-      border: none;
-      border-radius: 10px;
-      padding: 11px 20px;
-      font-family: inherit;
-      font-size: 0.96rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 8px 20px rgba(201, 42, 42, 0.35);
-      transition: background 0.18s, transform 0.12s;
-    }
-
-    button:hover { background: var(--accent-hover); }
-    button:active { transform: translateY(1px); }
-    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .status {
-      margin-top: 10px;
-      font-size: 0.92rem;
-      min-height: 1.2em;
-      color: #8ce99a;
-    }
-    .status.error { color: #ffa8a8; }
-
-    .list {
-      display: grid;
-      gap: 10px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .member {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 15px;
-    }
-
-    .member-name {
-      font-weight: 700;
-      font-size: 1.03rem;
-      color: #ffffff;
-    }
-
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 20px 10px;
-      font-size: 0.95rem;
-    }
-
-    @media (max-width: 520px) {
-      form { grid-template-columns: 1fr; }
-      .btn-row { justify-content: stretch; }
-      .btn-row button { width: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
-
-  <main class="wrap">
-    <header>
-      <div class="pill">Christmas 2026 • Join Now</div>
-      <h1>Family Secret Santa</h1>
-      <p class="subtitle">“Add your name and wishlist below to join! Wishlists stay hidden until pairings are revealed.”</p>
-    </header>
-
-    <section class="card" aria-labelledby="join-heading">
-      <h2 id="join-heading">Join the Exchange</h2>
-      <form id="joinForm">
-        <div>
-          <label for="name">Your Name</label>
-          <input id="name" type="text" placeholder="e.g., Rohan" required maxlength="50" />
-        </div>
-        <div>
-          <label for="age">Age</label>
-          <input id="age" type="number" placeholder="e.g., 24" required min="1" max="120" />
-        </div>
-        <div class="full">
-          <label for="wishlist">Wishlist (2–3 small gift ideas)</label>
-          <textarea id="wishlist" placeholder="e.g., Warm socks, dark chocolate, a good mug" required maxlength="250"></textarea>
-        </div>
-        <div class="btn-row">
-          <button type="submit" id="submitBtn">Join Secret Santa</button>
-        </div>
-      </form>
-      <div id="status" class="status" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="card" aria-labelledby="list-heading">
-      <h2 id="list-heading">
-        Family List
-        <span class="count-badge" id="countBadge">0 joined</span>
-      </h2>
-      <ul id="familyList" class="list">
-        <li class="empty">Connecting to live list...</li>
-      </ul>
-    </section>
-  </main>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
-      authDomain: "secret-santa-5511.firebaseapp.com",
-      projectId: "secret-santa-5511",
-      storageBucket: "secret-santa-5511.firebasestorage.app",
-      messagingSenderId: "566438242935",
-      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
-      measurementId: "G-SXQZYPY4KQ"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const participantsRef = collection(db, "secret_santa_participants");
-
-    const form = document.getElementById("joinForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const statusEl = document.getElementById("status");
-    const familyList = document.getElementById("familyList");
-    const countBadge = document.getElementById("countBadge");
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("name").value.trim();
-      const age = Number(document.getElementById("age").value);
-      const wishlist = document.getElementById("wishlist").value.trim();
-
-      if (!name || !age || !wishlist) return;
-
-      submitBtn.disabled = true;
-      statusEl.className = "status";
-      statusEl.textContent = "Adding you to the list...";
-
-      try {
-        await addDoc(participantsRef, {
-          name,
-          age,
-          wishlist,
-          createdAt: serverTimestamp()
-        });
-        form.reset();
-        statusEl.textContent = `You're in, ${name}! You've joined the Secret Santa list.`;
-      } catch (err) {
-        console.error(err);
-        statusEl.className = "status error";
-        statusEl.textContent = "Could not save right now. Make sure Firestore Database is created with test rules.";
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-
-    const q = query(participantsRef, orderBy("createdAt", "asc"));
-    onSnapshot(q, (snapshot) => {
-      const items = [];
-      snapshot.forEach((doc) => items.push({ id: doc.id, ...doc.data() }));
-      countBadge.textContent = `${items.length} joined`;
-
-      if (items.length === 0) {
-        familyList.innerHTML = `<li class="empty">No one has joined yet. Be the first!</li>`;
-        return;
-      }
-
-      familyList.innerHTML = items.map((p) => `
-        <li class="member">
-          <div class="member-name">${escapeHtml(p.name)}</div>
-        </li>
-      `).join("");
-    }, (err) => {
-      console.error(err);
-      familyList.innerHTML = `<li class="empty">Waiting for Firestore Database setup...</li>`;
-    });
-
-    // Subtle snow canvas (24+ fps)
-    const canvas = document.getElementById("snowCanvas");
-    const ctx = canvas.getContext("2d");
-    let flakes = [];
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resize);
-    resize();
-    for (let i = 0; i < 48; i++) {
-      flakes.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 2.2 + 0.8,
-        s: Math.random() * 0.65 + 0.25,
-        d: Math.random() * 0.4 - 0.2
-      });
-    }
-    function tick() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(238, 246, 241, 0.45)";
-      for (const f of flakes) {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-        f.y += f.s;
-        f.x += f.d;
-        if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
-        if (f.x > canvas.width) f.x = 0;
-        if (f.x < 0) f.x = canvas.width;
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  </script>
-</body>
-</html>
+      border-
