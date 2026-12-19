@@ -34,7 +34,6 @@
       font-family: var(--font);
     }
 
-    /* Static background image layer so content scrolls smoothly over it */
     .bg-fixed {
       position: fixed;
       inset: 0;
@@ -57,7 +56,6 @@
       z-index: 1;
     }
 
-    /* Floating Audio Controls */
     .audio-controls {
       position: fixed;
       top: 14px;
@@ -312,7 +310,6 @@
   <div class="bg-fixed" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-  <!-- Music Controls -->
   <div class="audio-controls">
     <button id="playPauseBtn" class="audio-btn" type="button" aria-label="Play or pause Christmas music">
       <span id="playIcon">▶</span> <span id="playLabel">Play</span>
@@ -363,19 +360,18 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
       getFirestore, collection, addDoc, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
-      authDomain: "secret-santa-5511.firebaseapp.com",
-      projectId: "secret-santa-5511",
-      storageBucket: "secret-santa-5511.firebasestorage.app",
-      messagingSenderId: "566438242935",
-      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
-      measurementId: "G-SXQZYPY4KQ"
+      apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
+      authDomain: "mksecretsanta2026.firebaseapp.com",
+      projectId: "mksecretsanta2026",
+      storageBucket: "mksecretsanta2026.firebasestorage.app",
+      messagingSenderId: "5982954377",
+      appId: "1:5982954377:web:968b9976c7c747ea92f758"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -426,7 +422,6 @@
       }
     });
 
-    // Listen directly to collection (no orderBy so it never stalls on missing timestamps/indexes)
     let connected = false;
     const timeoutId = setTimeout(() => {
       if (!connected) {
@@ -441,7 +436,6 @@
       const items = [];
       snapshot.forEach((doc) => items.push({ id: doc.id, ...doc.data() }));
 
-      // Sort by createdAt in JS so older joins stay first
       items.sort((a, b) => {
         const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
         const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
@@ -467,9 +461,7 @@
       familyList.innerHTML = `<li class="empty">Error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</li>`;
     });
 
-    // ==========================
-    // Built-in Christmas Music Box (Web Audio API - zero external files)
-    // ==========================
+    // Built-in Christmas Music Box
     const playPauseBtn = document.getElementById("playPauseBtn");
     const playIcon = document.getElementById("playIcon");
     const playLabel = document.getElementById("playLabel");
@@ -482,7 +474,6 @@
       C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
     };
 
-    // Simple "We Wish You a Merry Christmas" + "Jingle Bells" melody loop
     const melody = [
       ["D4", 0.35], ["G4", 0.35], ["G4", 0.18], ["A4", 0.18], ["G4", 0.18], ["F4", 0.18],
       ["E4", 0.35], ["E4", 0.35], ["E4", 0.35],
@@ -582,7 +573,6 @@
       updateAudioUI();
     });
 
-    // Try autoplay on load; if blocked by browser, start on first user click/tap
     window.addEventListener("load", () => {
       try {
         startMusic();
@@ -597,7 +587,7 @@
     };
     window.addEventListener("pointerdown", unlockOnce, { once: true });
 
-    // Subtle snow canvas (24+ fps)
+    // Subtle snow canvas
     const canvas = document.getElementById("snowCanvas");
     const ctx = canvas.getContext("2d");
     let flakes = [];
