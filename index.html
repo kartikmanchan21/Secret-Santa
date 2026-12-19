@@ -298,17 +298,17 @@
   <div class="bg-fixed" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-  <!-- Background MP3 (upload BGM.mp3 to repo root) -->
-  <audio id="bgMusic" src="BGM.mp3" loop preload="auto"></audio>
+  <!-- Background MP3 -->
+  <audio id="bgMusic" src="BGM.mp3" loop preload="auto" playsinline></audio>
 
   <!-- Mute / Unmute Button Only -->
   <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute music" title="Mute / Unmute">
-    <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
       <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
     </svg>
-    <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+    <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
       <line x1="23" y1="9" x2="17" y2="15"></line>
       <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -364,7 +364,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <script>
-    // ---- MP3 Audio + Mute Toggle (Mobile + Desktop) ----
+    // ---- MP3 Audio + Mute Toggle (Mobile Fix) ----
     (function () {
       const audio = document.getElementById("bgMusic");
       const muteBtn = document.getElementById("muteBtn");
@@ -372,35 +372,45 @@
       const volOffIcon = document.getElementById("volOffIcon");
 
       function updateMuteIcon() {
-        volOnIcon.style.display = audio.muted ? "none" : "block";
-        volOffIcon.style.display = audio.muted ? "block" : "none";
+        const isSilent = audio.muted || audio.paused;
+        volOnIcon.style.display = isSilent ? "none" : "block";
+        volOffIcon.style.display = isSilent ? "block" : "none";
       }
 
       audio.volume = 0.5;
-      audio.load();
-      audio.play().catch(function () {});
 
-      function unlockAudio() {
+      function startOnFirstTap() {
         if (audio.paused && !audio.muted) {
-          audio.play().catch(function () {});
+          audio.play().then(function () {
+            updateMuteIcon();
+            document.removeEventListener("touchend", startOnFirstTap);
+            document.removeEventListener("click", startOnFirstTap);
+          }).catch(function () {
+            updateMuteIcon();
+          });
         }
-        window.removeEventListener("touchstart", unlockAudio);
-        window.removeEventListener("pointerdown", unlockAudio);
-        window.removeEventListener("click", unlockAudio);
       }
-      window.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
-      window.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
-      window.addEventListener("click", unlockAudio, { once: true });
+
+      document.addEventListener("touchend", startOnFirstTap);
+      document.addEventListener("click", startOnFirstTap);
 
       muteBtn.addEventListener("click", function (e) {
         e.stopPropagation();
-        audio.muted = !audio.muted;
-        if (!audio.muted && audio.paused) {
-          audio.play().catch(function () {});
+        if (audio.paused) {
+          audio.muted = false;
+          audio.play().then(function () {
+            updateMuteIcon();
+          }).catch(function () {
+            updateMuteIcon();
+          });
+        } else {
+          audio.muted = !audio.muted;
+          updateMuteIcon();
         }
-        updateMuteIcon();
       });
 
+      audio.addEventListener("play", updateMuteIcon);
+      audio.addEventListener("pause", updateMuteIcon);
       updateMuteIcon();
     })();
 
