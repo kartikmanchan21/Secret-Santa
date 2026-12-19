@@ -358,9 +358,7 @@
       }
 
       audio.volume = 0.5;
-      audio.play().catch(function () {
-        // Browser blocked autoplay; will start on first interaction
-      });
+      audio.play().catch(function () {});
 
       window.addEventListener("pointerdown", function unlockAudio() {
         if (audio.paused) {
@@ -427,17 +425,16 @@
       const familyList = document.getElementById("familyList");
       const countBadge = document.getElementById("countBadge");
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """)
-          .replace(/'/g, "'");
+      function showEmptyMessage(msg) {
+        familyList.innerHTML = "";
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = msg;
+        familyList.appendChild(li);
       }
 
       if (typeof firebase === "undefined") {
-        familyList.innerHTML = '<li class="empty">Firebase SDK failed to load. Check internet/ad-blocker and refresh.</li>';
+        showEmptyMessage("Firebase SDK failed to load. Check internet/ad-blocker and refresh.");
         return;
       }
 
@@ -495,20 +492,27 @@
 
           countBadge.textContent = items.length + " joined";
           if (items.length === 0) {
-            familyList.innerHTML = '<li class="empty">No one has joined yet. Be the first!</li>';
+            showEmptyMessage("No one has joined yet. Be the first!");
             return;
           }
 
-          familyList.innerHTML = items.map(function (p) {
-            return '<li class="member"><div class="member-name">' + escapeHtml(p.name) + '</div></li>';
-          }).join("");
+          familyList.innerHTML = "";
+          items.forEach(function (p) {
+            const li = document.createElement("li");
+            li.className = "member";
+            const div = document.createElement("div");
+            div.className = "member-name";
+            div.textContent = p.name;
+            li.appendChild(div);
+            familyList.appendChild(li);
+          });
         }, function (err) {
           console.error(err);
-          familyList.innerHTML = '<li class="empty">Firestore error: ' + escapeHtml(err.code || "unknown") + ' — ' + escapeHtml(err.message) + '</li>';
+          showEmptyMessage("Firestore error: " + (err.code || "unknown") + " — " + err.message);
         });
       } catch (err) {
         console.error(err);
-        familyList.innerHTML = '<li class="empty">Setup error: ' + escapeHtml(err.message) + '</li>';
+        showEmptyMessage("Setup error: " + err.message);
       }
     })();
   </script>
