@@ -319,6 +319,10 @@
           <input id="age" type="number" placeholder="e.g., 24" required min="1" max="120" />
         </div>
         <div class="full">
+          <label for="phone">WhatsApp Number (for sending your match privately)</label>
+          <input id="phone" type="tel" placeholder="e.g., 9876543210" required maxlength="15" />
+        </div>
+        <div class="full">
           <label for="wishlist">Wishlist (2–3 small gift ideas)</label>
           <textarea id="wishlist" placeholder="e.g., Warm socks, dark chocolate, a good mug" required maxlength="250"></textarea>
         </div>
@@ -455,8 +459,9 @@
           e.preventDefault();
           const name = document.getElementById("name").value.trim();
           const age = Number(document.getElementById("age").value);
+          const phone = document.getElementById("phone").value.replace(/\D/g, "");
           const wishlist = document.getElementById("wishlist").value.trim();
-          if (!name || !age || !wishlist) return;
+          if (!name || !age || !phone || !wishlist) return;
 
           submitBtn.disabled = true;
           statusEl.className = "status";
@@ -465,6 +470,7 @@
           participantsRef.add({
             name: name,
             age: age,
+            phone: phone,
             wishlist: wishlist,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           }).then(function () {
