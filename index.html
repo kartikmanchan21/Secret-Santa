@@ -56,6 +56,7 @@
       z-index: 1;
     }
 
+    /* Icon-only circular Audio Controls */
     .audio-controls {
       position: fixed;
       top: 14px;
@@ -69,31 +70,34 @@
     .audio-btn {
       appearance: none;
       border: 1px solid rgba(230, 184, 77, 0.42);
-      background: rgba(8, 24, 17, 0.82);
+      background: rgba(8, 24, 17, 0.84);
       color: #f6fbf8;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border-radius: 999px;
-      padding: 8px 13px;
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      padding: 0;
       cursor: pointer;
-      white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
       transition: transform 0.15s, border-color 0.2s, background 0.2s;
     }
     .audio-btn:hover {
-      background: rgba(19, 46, 35, 0.92);
+      background: rgba(19, 46, 35, 0.94);
       border-color: var(--gold);
       transform: translateY(-1px);
     }
     .audio-btn:focus-visible {
       outline: 3px solid var(--focus);
       outline-offset: 2px;
+    }
+    .audio-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
     }
 
     .wrap {
@@ -310,12 +314,27 @@
   <div class="bg-fixed" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
+  <!-- Vector Icon-Only Audio Controls -->
   <div class="audio-controls">
-    <button id="playPauseBtn" class="audio-btn" type="button" aria-label="Play or pause Christmas music">
-      <span id="playIcon">▶</span> <span id="playLabel">Play</span>
+    <button id="playPauseBtn" class="audio-btn" type="button" aria-label="Play or pause Christmas music" title="Play / Pause">
+      <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true">
+        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+      </svg>
     </button>
-    <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute Christmas music">
-      <span id="muteIcon">🔊</span> <span id="muteLabel">Mute</span>
+    <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute Christmas music" title="Mute / Unmute">
+      <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
     </button>
   </div>
 
@@ -360,10 +379,10 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getFirestore, collection, addDoc, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAqEqGYt9_6SAXjy53Oc7qSoicgBWaxHDw",
@@ -461,13 +480,13 @@
       familyList.innerHTML = `<li class="empty">Error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</li>`;
     });
 
-    // Built-in Christmas Music Box
+    // Built-in Christmas Music Box (Vector Icon Controls)
     const playPauseBtn = document.getElementById("playPauseBtn");
     const playIcon = document.getElementById("playIcon");
-    const playLabel = document.getElementById("playLabel");
+    const pauseIcon = document.getElementById("pauseIcon");
     const muteBtn = document.getElementById("muteBtn");
-    const muteIcon = document.getElementById("muteIcon");
-    const muteLabel = document.getElementById("muteLabel");
+    const volOnIcon = document.getElementById("volOnIcon");
+    const volOffIcon = document.getElementById("volOffIcon");
 
     const notesFreq = {
       C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
@@ -502,14 +521,16 @@
     function ensureAudio() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return false;
         audioCtx = new AudioContext();
         gainNode = audioCtx.createGain();
         gainNode.gain.value = isMuted ? 0 : 0.12;
         gainNode.connect(audioCtx.destination);
       }
       if (audioCtx.state === "suspended") {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
+      return true;
     }
 
     function playNextNote() {
@@ -538,14 +559,14 @@
     }
 
     function updateAudioUI() {
-      playIcon.textContent = isPlaying ? "⏸" : "▶";
-      playLabel.textContent = isPlaying ? "Pause" : "Play";
-      muteIcon.textContent = isMuted ? "🔇" : "🔊";
-      muteLabel.textContent = isMuted ? "Unmute" : "Mute";
+      playIcon.style.display = isPlaying ? "none" : "block";
+      pauseIcon.style.display = isPlaying ? "block" : "none";
+      volOnIcon.style.display = isMuted ? "none" : "block";
+      volOffIcon.style.display = isMuted ? "block" : "none";
     }
 
     function startMusic() {
-      ensureAudio();
+      if (!ensureAudio()) return;
       if (isPlaying) return;
       isPlaying = true;
       updateAudioUI();
@@ -567,12 +588,13 @@
     muteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       isMuted = !isMuted;
-      if (gainNode) {
+      if (gainNode && audioCtx) {
         gainNode.gain.setValueAtTime(isMuted ? 0 : 0.12, audioCtx.currentTime);
       }
       updateAudioUI();
     });
 
+    // Try autoplay; unlock on first click/tap anywhere
     window.addEventListener("load", () => {
       try {
         startMusic();
@@ -582,8 +604,7 @@
     });
     const unlockOnce = () => {
       if (!isPlaying) startMusic();
-      else if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      window.removeEventListener("pointerdown", unlockOnce);
+      else if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     };
     window.addEventListener("pointerdown", unlockOnce, { once: true });
 
