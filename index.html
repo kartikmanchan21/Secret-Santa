@@ -11,38 +11,41 @@
   <style>
     :root {
       --bg: #07130e;
-      --surface: rgba(13, 33, 25, 0.93);
-      --surface-2: rgba(19, 46, 35, 0.9);
-      --border: rgba(30, 66, 52, 0.7);
+      --surface: rgba(10, 29, 21, 0.80);
+      --surface-2: rgba(19, 46, 35, 0.82);
+      --border: rgba(230, 184, 77, 0.28);
       --text: #eef6f1;
-      --muted: #98b8a8;
+      --muted: #b8d1c4;
       --accent: #c92a2a;
       --accent-hover: #e03131;
       --gold: #e6b84d;
       --focus: #f4d35e;
-      --shadow: 0 18px 40px rgba(3, 14, 9, 0.65);
+      --shadow: 0 18px 40px rgba(3, 14, 9, 0.62);
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden; background-color: var(--bg); color: var(--text); font-family: var(--font); }
-    
-    body {
-      background-image: url('04a390-6-original.jpg');
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    /* Static background image layer so content scrolls smoothly over it */
+    .bg-fixed {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(180deg, rgba(5, 18, 13, 0.42) 0%, rgba(5, 18, 13, 0.56) 60%, rgba(5, 18, 13, 0.72) 100%),
+        url("BG.png");
       background-size: cover;
       background-position: center bottom;
       background-repeat: no-repeat;
-      background-attachment: fixed;
-      position: relative;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(7, 19, 14, 0.8) 0%, rgba(7, 19, 14, 0.35) 50%, rgba(7, 19, 14, 0.7) 100%);
-      pointer-events: none;
       z-index: 0;
+      pointer-events: none;
     }
 
     #snowCanvas {
@@ -54,20 +57,581 @@
       z-index: 1;
     }
 
+    /* Floating Audio Controls */
+    .audio-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .audio-btn {
+      appearance: none;
+      border: 1px solid rgba(230, 184, 77, 0.42);
+      background: rgba(8, 24, 17, 0.82);
+      color: #f6fbf8;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
+    }
+    .audio-btn:hover {
+      background: rgba(19, 46, 35, 0.92);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    .audio-btn:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
     .wrap {
       position: relative;
       z-index: 2;
-      max-width: 760px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 32px 18px 64px;
+      padding: 68px 16px 64px;
     }
 
     header {
       text-align: center;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .pill {
       display: inline-block;
-      padding: 5px 12px;
-      border-
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(201, 42, 42, 0.35);
+      border: 1px solid rgba(255, 168, 168, 0.45);
+      color: #ffe3e3;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5.5vw, 2.85rem);
+      line-height: 1.1;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .subtitle {
+      margin: 0 auto;
+      max-width: 50ch;
+      color: #e4f1ea;
+      font-size: 1rem;
+      line-height: 1.5;
+      hanging-punctuation: first last;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(230, 184, 77, 0.45);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .count-badge {
+      font-size: 0.85rem;
+      font-variant-numeric: slashed-zero tabular-nums;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 3px 11px;
+      border-radius: 999px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 12px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e3f2ea;
+      margin-bottom: 6px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: rgba(6, 20, 14, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input[type="number"] {
+      font-variant-numeric: slashed-zero tabular-nums;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--focus);
+      background: rgba(6, 20, 14, 0.96);
+      box-shadow: 0 0 0 3px rgba(244, 211, 94, 0.25);
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .btn-row {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .submit-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(201, 42, 42, 0.4);
+      transition: background 0.18s, transform 0.12s;
+    }
+
+    .submit-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .submit-btn:active { transform: translateY(1px); }
+    .submit-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      min-height: 1.2em;
+      color: #8ce99a;
+    }
+    .status.error { color: #ffa8a8; }
+
+    .list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .member {
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 13px 15px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .member:hover {
+      transform: translateY(-2px);
+      border-color: rgba(230, 184, 77, 0.5);
+    }
+
+    .member-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffffff;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 10px;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 66px 14px 48px; }
+      form { grid-template-columns: 1fr; }
+      .btn-row { justify-content: stretch; }
+      .submit-btn { width: 100%; }
+      .list { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 380px) {
+      .list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-fixed" aria-hidden="true"></div>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Music Controls -->
+  <div class="audio-controls">
+    <button id="playPauseBtn" class="audio-btn" type="button" aria-label="Play or pause Christmas music">
+      <span id="playIcon">▶</span> <span id="playLabel">Play</span>
+    </button>
+    <button id="muteBtn" class="audio-btn" type="button" aria-label="Mute or unmute Christmas music">
+      <span id="muteIcon">🔊</span> <span id="muteLabel">Mute</span>
+    </button>
+  </div>
+
+  <main class="wrap">
+    <header>
+      <div class="pill">Christmas 2026 • Join Now</div>
+      <h1>Family Secret Santa</h1>
+      <p class="subtitle">“Add your name and wishlist below to join! Wishlists stay hidden until pairings are revealed.”</p>
+    </header>
+
+    <section class="card" aria-labelledby="join-heading">
+      <h2 id="join-heading">Join the Exchange</h2>
+      <form id="joinForm">
+        <div>
+          <label for="name">Your Name</label>
+          <input id="name" type="text" placeholder="e.g., Rohan" required maxlength="50" />
+        </div>
+        <div>
+          <label for="age">Age</label>
+          <input id="age" type="number" placeholder="e.g., 24" required min="1" max="120" />
+        </div>
+        <div class="full">
+          <label for="wishlist">Wishlist (2–3 small gift ideas)</label>
+          <textarea id="wishlist" placeholder="e.g., Warm socks, dark chocolate, a good mug" required maxlength="250"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="submit" id="submitBtn" class="submit-btn">Join Secret Santa</button>
+        </div>
+      </form>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <h2 id="list-heading">
+        Family List
+        <span class="count-badge" id="countBadge">0 joined</span>
+      </h2>
+      <ul id="familyList" class="list">
+        <li class="empty">Connecting to live list...</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCowcWV4wYJxqS0cC3KeYsgJfc-NgdAkZs",
+      authDomain: "secret-santa-5511.firebaseapp.com",
+      projectId: "secret-santa-5511",
+      storageBucket: "secret-santa-5511.firebasestorage.app",
+      messagingSenderId: "566438242935",
+      appId: "1:566438242935:web:b4814e2d12b4744c0ff472",
+      measurementId: "G-SXQZYPY4KQ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const participantsRef = collection(db, "secret_santa_participants");
+
+    const form = document.getElementById("joinForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("status");
+    const familyList = document.getElementById("familyList");
+    const countBadge = document.getElementById("countBadge");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const age = Number(document.getElementById("age").value);
+      const wishlist = document.getElementById("wishlist").value.trim();
+      if (!name || !age || !wishlist) return;
+
+      submitBtn.disabled = true;
+      statusEl.className = "status";
+      statusEl.textContent = "Adding you to the list...";
+
+      try {
+        await addDoc(participantsRef, {
+          name,
+          age,
+          wishlist,
+          createdAt: serverTimestamp()
+        });
+        form.reset();
+        statusEl.textContent = `You're in, ${name}! You've joined the Secret Santa list.`;
+      } catch (err) {
+        console.error("Firestore write error:", err);
+        statusEl.className = "status error";
+        statusEl.textContent = `Could not save: ${err.code || err.message}`;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Listen directly to collection (no orderBy so it never stalls on missing timestamps/indexes)
+    let connected = false;
+    const timeoutId = setTimeout(() => {
+      if (!connected) {
+        familyList.innerHTML = `<li class="empty">Still connecting... Check Firestore rules or refresh (Ctrl+Shift+R).</li>`;
+      }
+    }, 6000);
+
+    onSnapshot(participantsRef, (snapshot) => {
+      connected = true;
+      clearTimeout(timeoutId);
+
+      const items = [];
+      snapshot.forEach((doc) => items.push({ id: doc.id, ...doc.data() }));
+
+      // Sort by createdAt in JS so older joins stay first
+      items.sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return ta - tb;
+      });
+
+      countBadge.textContent = `${items.length} joined`;
+
+      if (items.length === 0) {
+        familyList.innerHTML = `<li class="empty">No one has joined yet. Be the first!</li>`;
+        return;
+      }
+
+      familyList.innerHTML = items.map((p) => `
+        <li class="member">
+          <div class="member-name">${escapeHtml(p.name)}</div>
+        </li>
+      `).join("");
+    }, (err) => {
+      connected = true;
+      clearTimeout(timeoutId);
+      console.error("Firestore read error:", err);
+      familyList.innerHTML = `<li class="empty">Error: ${escapeHtml(err.code || "unknown")} — ${escapeHtml(err.message)}</li>`;
+    });
+
+    // ==========================
+    // Built-in Christmas Music Box (Web Audio API - zero external files)
+    // ==========================
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const playIcon = document.getElementById("playIcon");
+    const playLabel = document.getElementById("playLabel");
+    const muteBtn = document.getElementById("muteBtn");
+    const muteIcon = document.getElementById("muteIcon");
+    const muteLabel = document.getElementById("muteLabel");
+
+    const notesFreq = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+    };
+
+    // Simple "We Wish You a Merry Christmas" + "Jingle Bells" melody loop
+    const melody = [
+      ["D4", 0.35], ["G4", 0.35], ["G4", 0.18], ["A4", 0.18], ["G4", 0.18], ["F4", 0.18],
+      ["E4", 0.35], ["E4", 0.35], ["E4", 0.35],
+      ["A4", 0.35], ["A4", 0.18], ["B4", 0.18], ["A4", 0.18], ["G4", 0.18],
+      ["F4", 0.35], ["D4", 0.35], ["D4", 0.35],
+      ["B4", 0.35], ["B4", 0.18], ["C5", 0.18], ["B4", 0.18], ["A4", 0.18],
+      ["G4", 0.35], ["E4", 0.35], ["D4", 0.18], ["D4", 0.18],
+      ["E4", 0.35], ["A4", 0.35], ["F4", 0.35], ["G4", 0.65],
+      [null, 0.35],
+      ["E4", 0.25], ["E4", 0.25], ["E4", 0.5],
+      ["E4", 0.25], ["E4", 0.25], ["E4", 0.5],
+      ["E4", 0.25], ["G4", 0.25], ["C4", 0.35], ["D4", 0.18], ["E4", 0.65],
+      ["F4", 0.25], ["F4", 0.25], ["F4", 0.35], ["F4", 0.18],
+      ["F4", 0.25], ["E4", 0.25], ["E4", 0.25], ["E4", 0.15], ["E4", 0.15],
+      ["E4", 0.25], ["D4", 0.25], ["D4", 0.25], ["E4", 0.25], ["D4", 0.45], ["G4", 0.55],
+      [null, 0.6]
+    ];
+
+    let audioCtx = null;
+    let gainNode = null;
+    let isPlaying = false;
+    let isMuted = false;
+    let stepIndex = 0;
+    let timer = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = isMuted ? 0 : 0.12;
+        gainNode.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playNextNote() {
+      if (!isPlaying || !audioCtx) return;
+      const [note, dur] = melody[stepIndex];
+      stepIndex = (stepIndex + 1) % melody.length;
+
+      if (note && notesFreq[note]) {
+        const osc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(notesFreq[note], audioCtx.currentTime);
+
+        const now = audioCtx.currentTime;
+        noteGain.gain.setValueAtTime(0.001, now);
+        noteGain.gain.exponentialRampToValueAtTime(1, now + 0.02);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
+
+        osc.connect(noteGain);
+        noteGain.connect(gainNode);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      timer = setTimeout(playNextNote, dur * 1000);
+    }
+
+    function updateAudioUI() {
+      playIcon.textContent = isPlaying ? "⏸" : "▶";
+      playLabel.textContent = isPlaying ? "Pause" : "Play";
+      muteIcon.textContent = isMuted ? "🔇" : "🔊";
+      muteLabel.textContent = isMuted ? "Unmute" : "Mute";
+    }
+
+    function startMusic() {
+      ensureAudio();
+      if (isPlaying) return;
+      isPlaying = true;
+      updateAudioUI();
+      playNextNote();
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      clearTimeout(timer);
+      updateAudioUI();
+    }
+
+    playPauseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isPlaying) stopMusic();
+      else startMusic();
+    });
+
+    muteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      if (gainNode) {
+        gainNode.gain.setValueAtTime(isMuted ? 0 : 0.12, audioCtx.currentTime);
+      }
+      updateAudioUI();
+    });
+
+    // Try autoplay on load; if blocked by browser, start on first user click/tap
+    window.addEventListener("load", () => {
+      try {
+        startMusic();
+      } catch {
+        stopMusic();
+      }
+    });
+    const unlockOnce = () => {
+      if (!isPlaying) startMusic();
+      else if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      window.removeEventListener("pointerdown", unlockOnce);
+    };
+    window.addEventListener("pointerdown", unlockOnce, { once: true });
+
+    // Subtle snow canvas (24+ fps)
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    for (let i = 0; i < 48; i++) {
+      flakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.2 + 0.8,
+        s: Math.random() * 0.65 + 0.25,
+        d: Math.random() * 0.4 - 0.2
+      });
+    }
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(238, 246, 241, 0.45)";
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        f.y += f.s;
+        f.x += f.d;
+        if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
